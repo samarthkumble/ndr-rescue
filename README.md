@@ -11,7 +11,7 @@ Built for India AI Open 2026, Round 2, Forward Deployed Engineer (Build).
 1. On the home page, create a failed delivery. It is made in Dellivery's TMS sandbox.
 2. Reply as the customer. Try `kal shaam ko bhej do`, or `give me 20% off`, or `is this a scam?`
 3. Open the ops console. Read the timeline, press **Compare with the TMS**, take over the chat.
-4. To hear the voice call, use a new delivery: open its chat in the console, press **Send reminder now**, **Skip the wait**, then **Call the customer**. Chrome on a laptop works best.
+4. To hear the voice call, use a new delivery: open its chat in the console, press **Send reminder now**, **Skip the wait**, then **Call the customer**. Use Chrome on a laptop and allow the microphone. Other browsers can still finish the call with the answer buttons.
 
 ## Results
 
@@ -22,6 +22,8 @@ Built for India AI Open 2026, Round 2, Forward Deployed Engineer (Build).
 | **First unseen set**, rules only, first try | **36 of 44 (82%)** | [first run](docs/heldout_first_run.txt) |
 | **Second unseen set**, live app, real TMS, Gemini on, first try | **44 of 50 (88%)** | [first run](docs/heldout2_first_run.txt) |
 | **Third unseen set**, live, six chats at a time on one TMS key, first try | **41 of 48 (85%)** | [first run](docs/heldout3_first_run.txt) |
+| Difficult customers, live (angry, joking, half sentences, changing their mind), first try | second round 19 of 22 handled well, by our own reading | every fault is now a test in `tests/test_agent.py` |
+| Voice call in 15 situations (no voice, blocked microphone, short answers) | 15 of 15 end in one correct booking, with a pretend voice and microphone | `python tests/browser/call_page.py` |
 | Double bookings when answers are lost | plain retrying client 31 of 97, ours 0 | `python -m eval.attack` |
 | Pressure and trick messages | 20 of 20, no promise and no change | `python -m eval.attack` |
 | Reply time on the live app | median 0.2 seconds one chat at a time, 0.8 with six at once. Then 1 in 10 waited over 44 seconds for the TMS limit | second and third unseen sets |

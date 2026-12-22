@@ -378,4 +378,4 @@ def test_damaged_parcel_is_reported_and_the_customer_still_chooses():
 def test_refused_by_mistake_is_not_a_return():
     c = Chat("CUSTOMER_REFUSED")
     c.say("i thought it was a scam so i refused")
-    assert not c.conv["plan"].get("rto")
+    assert not c.conv["plan"].get("rto") and c.conv["stage"] == "open"

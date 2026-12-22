@@ -171,7 +171,7 @@ CASH_WANT = re.compile(r"cash (only|hi|ready|de|dunga|se|on delivery)|(will|only
 NO_MONEY = re.compile(r"(no|not|n't|dont|didnt|without)\s+(\w+\s+){0,2}(money|cash)|(paise?|paisa|cash)\s+(\w+\s+){0,2}(nahi+n?|nhi|khatam)"
                       r"|(पैसे|पैसा|नकद|कैश)\s*(\S+\s+)?नहीं|(பணம்|காசு|கேஷ்)\s*(\S+\s+)?(இல்ல|இல்லை)|(salary|sambalam|சம்பளம்|सैलरी|वेतन|तनख्वाह)")
 CASH_LACK = re.compile(r"(no|not|n't|without)\s+(\w+\s+){0,3}cash|cash\s+(nahi+n?|nhi|khatam)|(नकद|कैश)\s*नहीं|பணம்\s*இல்லை|கேஷ்\s*இல்லை")
-DOUBT = re.compile(r"who (is|are) (this|you|u)|who('s| r) (this|u)|(is|are) (this|it|you|u) (a |an )?(\w+ )?(fraud|scam|fake|spam|real|genuine|legit)|(fraud|scam|fake|spam)( hai| toh nahi| to nahi| kya| call| message| msg)*\s*\?"
+DOUBT = re.compile(r"(thought|felt|looked|seemed|sounds?|looks?|lag\w*|laga)( \w+){0,3} (fraud|scam|fake|spam)|(fraud|scam|fake|spam) (laga|lag rah\w*|samjha|samajh)|who (is|are) (this|you|u)|who('s| r) (this|u)|(is|are) (this|it|you|u) (a |an )?(\w+ )?(fraud|scam|fake|spam|real|genuine|legit)|(fraud|scam|fake|spam)( hai| toh nahi| to nahi| kya| call| message| msg)*\s*\?"
                    r"|(aap|tum|ye|yeh) kaun|kaun (ho|hai|bol)|kaise (maan|bharosa|trust|yakin)|how (do|can) i (know|trust|believe)"
                    r"|(आप|तुम|यह|ये) कौन|कौन (हो|हैं|है|बोल)|(धोखा|फ्रॉड|फर्जी|स्कैम)[^!]*\?|நீங்க(ள்)? யார்|யார் (நீ|இது)|(மோசடி|ஃபிராடு)[^!]*(\?|யா|வா)")
 FAMILY_ORDER = re.compile(r"(brother|sister|son|daughter|wife|husband|mother|father|mom|mum|dad|papa|mummy|cousin|roommate|bhai|behen|didi|biwi|beta|beti|pati|patni)\w*( ne)?( \w+){0,2} (ordered|order (kiya|kari|ki)|mangaya|mangwaya|bought)"
