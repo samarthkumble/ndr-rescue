@@ -558,7 +558,7 @@ def handle(conv_id, text, now=None, client=None):
     if client:
         t.client = client
     try:
-        on_message(t, text[:1500])
+        on_message(t, text.replace("\x00", "")[:1500])      # Postgres cannot store a null character
     except Exception:
         db.run("update conversations set busy_until=null where id=%s", conv_id)
         raise

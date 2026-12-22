@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import UUID
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -138,15 +139,18 @@ async def webhook(secret: str, request: Request):
     """A hint that something new failed. We re-read the NDR from the TMS instead of trusting the caller."""
     if not hmac.compare_digest(secret.encode(), db.cron_secret().encode()):
         raise HTTPException(401)
-    body = await request.json()
-    n = body.get("data") or body.get("ndr") or body
-    return webhook_ndr(str(n.get("awb", ""))[:60])
+    try:
+        body = await request.json()
+        awb = str((body.get("data") or body.get("ndr") or body)["awb"])[:60]
+    except (ValueError, AttributeError, TypeError, KeyError):
+        raise HTTPException(422, "Expected JSON with an awb") from None
+    return await run_in_threadpool(webhook_ndr, awb)        # the TMS can be slow; do not hold up other requests
 
 
 def webhook_ndr(awb):
     tenant = ingest.main_tenant()
     client = TmsClient(db.one("select api_key from tenants where id=%s", tenant)["api_key"], background=True, deadline_s=20)
-    n = client.ndr_for(awb) if awb else None
+    n = client.ndr_for(awb)
     return {"new": bool(n) and ingest.save_ndr(tenant, n)}
 
 

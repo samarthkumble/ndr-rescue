@@ -7,6 +7,7 @@ before we send it again, and we always resend with the same Idempotency-Key.
 import hashlib
 import random
 import time
+from urllib.parse import urlencode
 
 import httpx
 
@@ -114,7 +115,7 @@ class TmsClient:
 
     def get(self, path, stop_at=None, **params):
         stop_at = stop_at or self.clock() + self.deadline_s
-        query = "&".join(f"{k}={v}" for k, v in params.items())
+        query = urlencode(params)
         for attempt in range(8):
             data, wait, err = self._send_once("GET", path + (f"?{query}" if query else ""), None, {}, stop_at)
             if err is None:
