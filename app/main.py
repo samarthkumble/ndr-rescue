@@ -79,7 +79,7 @@ def eval_on():
 
 @app.post("/api/eval/conversations", dependencies=[Depends(eval_on)])
 def eval_start(b: EvalStart):
-    client = TmsClient(b.tms_api_key)
+    client = TmsClient(b.tms_api_key, tester=True)
     known = db.one("select ndr_id from ndrs where tenant_id=%s and awb=%s order by attempted_at desc nulls last limit 1", tenant_id(b.tms_api_key), b.awb)
     n = known or client.ndr_for(b.awb)                     # the call budget is small: do not read the same NDR twice
     if n is None:

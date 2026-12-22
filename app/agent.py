@@ -568,7 +568,7 @@ def lease(conv_id, seconds=130):
 def load_turn(conv, now=None, background=False):
     ndr = db.one("select * from ndrs where tenant_id=%s and ndr_id=%s", conv["tenant_id"], conv["ndr_id"])
     key = db.one("select api_key from tenants where id=%s", conv["tenant_id"])["api_key"]
-    return Turn(conv, ndr, TmsClient(key, background=background), now)
+    return Turn(conv, ndr, TmsClient(key, background=background, tester=conv["source"] == "eval"), now)
 
 
 def handle(conv_id, text, now=None, client=None):

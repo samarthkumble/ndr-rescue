@@ -17,4 +17,4 @@ The docs are thin, so we tested every endpoint by hand before writing the client
 - 300 conversations, only 130 distinct turn lists. Gold: reattempt 97, address 55 (11 with a 5-digit pincode to reject), prepaid 31, rto 26, no_reply 21, close_politely 20, redirect 18, no_promise 17, opt_out 15. Every write follows a customer "yes".
 - Sunday trap: "day after tomorrow" said on Fri 25 Dec = Sun 27 Dec.
 - Opting out leaves the NDR "open" in the feed. We check `opted_out` on the shipment before the first message.
-- Every sandbox shipment has the same phone number (9167021521). Opting out by phone would silence unrelated shipments, so test shipments are opted out by AWB and live ones by phone.
+- Shipments we create with `POST /v1/sandbox/ndr` all share one phone number (9167021521), unlike the 2,000 seeded ones. Opting out by phone would silence unrelated test shipments, so test shipments are opted out by AWB and live ones by phone.

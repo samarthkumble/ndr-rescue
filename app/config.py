@@ -24,6 +24,7 @@ OPS_PASSCODE = os.getenv("OPS_PASSCODE", "ops-demo")
 # customer who is chatting right now is never stuck behind a sync.
 TMS_LIMIT_PER_MIN = int(os.getenv("TMS_LIMIT_PER_MIN", "28"))
 TMS_BACKGROUND_LIMIT = int(os.getenv("TMS_BACKGROUND_LIMIT", "16"))
+TMS_TESTER_LIMIT = int(os.getenv("TMS_TESTER_LIMIT", "23"))          # testers check the TMS with the same key: leave them room
 TMS_TIMEOUT_S = float(os.getenv("TMS_TIMEOUT_S", "8"))
 TMS_DEADLINE_S = float(os.getenv("TMS_DEADLINE_S", "100"))
 

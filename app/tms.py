@@ -81,9 +81,10 @@ PATHS = {"reattempt": "reattempt", "address": "address", "prepaid": "payment-mod
 
 class TmsClient:
     def __init__(self, api_key, limiter=None, http=None, sleep=time.sleep, clock=time.monotonic,
-                 deadline_s=None, background=False):
+                 deadline_s=None, background=False, tester=False):
         self.limiter = limiter or DbLimiter(
-            tenant_id(api_key), config.TMS_BACKGROUND_LIMIT if background else config.TMS_LIMIT_PER_MIN, config.TMS_BACKGROUND_LIMIT)
+            tenant_id(api_key), config.TMS_BACKGROUND_LIMIT if background else config.TMS_TESTER_LIMIT if tester else config.TMS_LIMIT_PER_MIN,
+            config.TMS_BACKGROUND_LIMIT)
         self.http = http or httpx.Client(base_url=config.TMS_BASE_URL, timeout=config.TMS_TIMEOUT_S)
         self.headers = {"Authorization": f"Bearer {api_key}"}
         self.sleep, self.clock = sleep, clock

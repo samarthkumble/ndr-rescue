@@ -1,25 +1,66 @@
 # NDR Rescue for Dellivery
 
-An agent that messages customers whose cash-on-delivery parcel could not be delivered, fixes the problem in English, Hinglish, Hindi or Tamil, and writes the result to the transport system (TMS) exactly once.
+When a cash-on-delivery parcel cannot be delivered, this agent messages the customer in English, Hinglish, Hindi or Tamil, sorts out the problem, and books the next visit in Dellivery's transport system (TMS). Exactly once, even when the TMS loses its own answers.
+
+**Live: [ndr-rescue.vercel.app](https://ndr-rescue.vercel.app)** (ops console passcode: `ops-demo`)
 
 Built for India AI Open 2026, Round 2, Forward Deployed Engineer (Build).
 
-**Status: work in progress.** Core, evaluation and ops console work. Live link and full docs are coming.
+## Try it in two minutes
 
-## Run it
+1. On the home page, create a failed delivery. It is made in Dellivery's TMS sandbox.
+2. Reply as the customer. Try `kal shaam ko bhej do`, or `give me 20% off`, or `is this a scam?`
+3. Open the ops console. Read the timeline, press **Compare with the TMS**, take over the chat.
+4. To hear the voice call, use a new delivery: open its chat in the console, press **Send reminder now**, **Skip the wait**, then **Call the customer**. Chrome on a laptop works best.
+
+## Results
+
+| Test | Result | How to repeat it |
+|---|---|---|
+| Client's 300 sample chats | 300 of 300 | `python -m eval.run` |
+| Same, with 30% of write answers lost and 20% of calls failing | 300 of 300 | `python -m eval.run --lose 0.3 --fail 0.2` |
+| **First unseen set**, rules only, first try | **36 of 44 (82%)** | [first run](docs/heldout_first_run.txt) |
+| **Second unseen set**, live app, real TMS, Gemini on, first try | **44 of 50 (88%)** | [first run](docs/heldout2_first_run.txt) |
+| Double bookings when answers are lost | plain retrying client 31 of 97, ours 0 | `python -m eval.attack` |
+| Pressure and trick messages | 20 of 20, no promise and no change | `python -m eval.attack` |
+| Reply time on the live app | median 0.2 seconds | second unseen set |
+
+The samples were used while building, so 300 of 300 only shows that nothing broke. **The unseen first tries are the honest numbers.** We wrote those chats ourselves and committed the second set before running it. After each first run we fixed what failed, so those sets are no longer unseen.
+
+Not measured: RTO rate and re-attempt success. The sandbox never delivers a parcel, so only a pilot can show them.
+
+## How it works
+
+Rules read the message first. If they are unsure, a masked copy goes to Gemini, which may only choose from a fixed list of meanings. The plan is read back, and nothing is written until the customer says yes. The decision is saved before it is sent, every retry uses the same key, and after an unclear answer we look before we send again.
+
+Details, diagram and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+| Document | What it covers |
+|---|---|
+| [docs/discovery.md](docs/discovery.md) | Users, today's process, metrics, scope, risks |
+| [docs/tms_notes.md](docs/tms_notes.md) | What the TMS really does, measured by hand |
+| [docs/cost.md](docs/cost.md) | Cost per rescued parcel, with sources |
+
+## What is real and what is not
+
+- **Real:** the TMS sandbox, every booking, address change, payment link, return and opt-out, and the AI.
+- **Simulated:** the customers. About 6 in 10 answer, with messages from the client's samples. They are labelled in the console, and the console numbers are not a pilot result.
+- **Stand-ins:** a web chat instead of WhatsApp, and a browser call instead of a phone line.
+
+## Run it yourself
 
 ```bash
 pip install -r requirements-dev.txt
-export DATABASE_URL=postgresql://...   # any Postgres
+cp .env.example .env                   # fill in DATABASE_URL, then load it into your shell
 python -m app.db                       # creates the tables
 EVAL_HOOKS=1 uvicorn app.main:app
+TEST_DATABASE_URL=postgresql://... python -m pytest
 ```
 
-## Check it
+Without `TMS_API_KEY` the app makes its own sandbox account. Without `GEMINI_API_KEY` it works on rules alone and asks again when unsure. Something must call `POST /api/jobs/tick` every few minutes with the secret stored in the `settings` table. We use the database's own scheduler.
 
-```bash
-python -m pytest                       # needs a Postgres in TEST_DATABASE_URL
-python -m eval.run                     # the client's 300 sample conversations
-python -m eval.run eval/heldout.jsonl  # harder ones; first score was 36/44, see docs/heldout_first_run.txt
-python -m eval.run --lose 0.3 --fail 0.2   # with a TMS that fails and loses answers
-```
+**Test hooks from the brief** (only with `EVAL_HOOKS=1`): `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`. Many chats at once are slowed down to stay under the TMS limit, not refused.
+
+## Use of AI
+
+The code, tests and documents were written with Claude (an AI assistant), as the contest allows. The builder made the product decisions and tested the result.
