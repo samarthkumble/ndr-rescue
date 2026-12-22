@@ -327,3 +327,42 @@ def test_the_words_we_ask_for_on_the_phone_work(desk, tms, chat, lang, words, bo
     desk.post(f"/api/call/{token}/say", json={"text": "tomorrow evening", "via": "spoken"})
     desk.post(f"/api/call/{token}/say", json={"text": words, "via": "spoken"})
     assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == books
+
+
+# -- the 30-minute promise -----------------------------------------------------
+def test_new_failures_go_first_and_ignore_the_daily_limit(desk, tms, monkeypatch):
+    monkeypatch.setattr(config, "CONTACTS_PER_DAY", 2)
+    ingest.main_tenant()
+    db.run("update tenants set created_at = '2026-12-22T03:30:00Z'")                    # live since 9 AM
+    for i in range(6):
+        tms.add(f"OLD{i}", phone=f"90000{i:05}", attempted_at="2026-12-21T05:00:00Z")
+    for i in range(4):
+        tms.add(f"NEW{i}", phone=f"91000{i:05}", attempted_at="2026-12-22T03:50:00Z")   # failed at 9:20 AM, it is 9:30
+    tick()
+    tick()
+    seen = [r["awb"] for r in db.all_("select awb from conversations order by created_at")]
+    assert sorted(a for a in seen if a.startswith("NEW")) == ["NEW0", "NEW1", "NEW2", "NEW3"] and len(seen) == 6
+    db.run("update conversations set contacted_at = '2026-12-22T04:00:00Z'")
+    db.run("update conversations set contacted_at = '2026-12-22T05:00:00Z' where awb='NEW3'")
+    m = desk.get("/api/ops/metrics?source=all").json()
+    assert (m["new_failures"], m["within_30_pct"]) == (4, 75.0)
+
+
+# -- Gemini is slow or down ----------------------------------------------------
+def test_a_slow_ai_costs_one_wait_then_is_skipped(web, tms, monkeypatch):
+    import httpx
+    from app import llm
+    calls = []
+
+    def slow(*a, **k):
+        calls.append(1)
+        raise httpx.ReadTimeout("slow")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm.httpx, "post", slow)
+    tms.add("A1")
+    tick()
+    token = db.one("select token from conversations")["token"]
+    for i in range(4):
+        web.post(f"/api/chat/{token}", json={"text": f"blorp the zindle {i}"})
+    assert len(calls) == 2
+    assert db.one("select count(*) n from messages where sender='agent'")["n"] >= 4          # they were still answered

@@ -19,10 +19,10 @@ class FakeTms:
     def client(self):
         return httpx.Client(base_url="http://tms", transport=httpx.MockTransport(self.handle))
 
-    def add(self, awb, reason="CUSTOMER_NOT_REACHABLE", lang="en", city="Mumbai", brand="Plum", phone="9167021521"):
+    def add(self, awb, reason="CUSTOMER_NOT_REACHABLE", lang="en", city="Mumbai", brand="Plum", phone="9167021521", attempted_at="2026-12-22T05:00:00Z"):
         address = {"line1": "108, Civil Lines", "city": city, "pincode": "400013"}
         n = {"ndr_id": "N" + awb, "awb": awb, "brand": brand, "reason_code": reason, "courier_remark": "x", "attempt_no": 1,
-             "attempted_at": "2026-12-22T05:00:00Z", "payment_mode": "COD", "cod_amount": 399,
+             "attempted_at": attempted_at, "payment_mode": "COD", "cod_amount": 399,
              "customer": {"name": "Asha Rao", "phone": phone, "preferred_language": lang}, "address": address,
              "items": [{"sku": "S1", "name": "Kurta", "qty": 1}]}
         self.ndrs.append(n)

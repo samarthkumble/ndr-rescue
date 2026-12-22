@@ -121,13 +121,22 @@ def sync(tenant, client, stop_at):
 
 def contact_new(tenant, client, stop_at, limit, now=None):
     now, n = now or dates.now_ist(), 0
-    today = db.one("select count(*) n from conversations where source<>'eval' and contacted_at >= %s", now.replace(hour=0, minute=0, second=0, microsecond=0))["n"]
-    limit = min(limit, config.CONTACTS_PER_DAY - today)
     if not awake(now) or limit <= 0:
         return 0
-    rows = db.all_("""select * from ndrs n where tenant_id=%s and attempted_at > %s and not exists
-                      (select 1 from conversations c where c.tenant_id=n.tenant_id and c.ndr_id=n.ndr_id and c.source <> 'eval')
-                      order by attempted_at desc limit %s""", tenant, now - timedelta(days=7), limit)
+    # Failures since we went live are promised a message within 30 minutes: always first, no daily limit.
+    # The backlog from before that is worked off slowly, so a new pilot does not flood the desk.
+    live_since = db.one("select created_at from tenants where id=%s", tenant)["created_at"]
+    waiting = """select n.* from ndrs n where n.tenant_id=%s and n.attempted_at > %s and n.attempted_at {} %s and not exists
+                 (select 1 from conversations c where c.tenant_id=n.tenant_id and c.ndr_id=n.ndr_id and c.source <> 'eval')
+                 order by n.attempted_at {} limit %s"""
+    week = now - timedelta(days=7)
+    rows = db.all_(waiting.format(">=", "asc"), tenant, week, live_since, limit)
+    today = db.one("""select count(*) n from conversations c join ndrs n on n.tenant_id=c.tenant_id and n.ndr_id=c.ndr_id
+                      where c.source <> 'eval' and c.tenant_id=%s and c.contacted_at >= %s and n.attempted_at < %s""",
+                   tenant, now.replace(hour=0, minute=0, second=0, microsecond=0), live_since)["n"]
+    room = min(limit - len(rows), config.CONTACTS_PER_DAY - today)
+    if room > 0:
+        rows += db.all_(waiting.format("<", "desc"), tenant, week, live_since, room)
     for ndr in rows:
         if time.monotonic() > stop_at:
             break

@@ -29,7 +29,7 @@ TMS_TIMEOUT_S = float(os.getenv("TMS_TIMEOUT_S", "8"))
 TMS_DEADLINE_S = float(os.getenv("TMS_DEADLINE_S", "100"))
 
 CONTACTS_PER_TICK = int(os.getenv("CONTACTS_PER_TICK", "8"))
-CONTACTS_PER_DAY = int(os.getenv("CONTACTS_PER_DAY", "40"))   # pilot cap: start small, raise it when the numbers are good
+CONTACTS_PER_DAY = int(os.getenv("CONTACTS_PER_DAY", "40"))   # only for failures from before we went live
 DEFAULT_REMINDER_MINUTES = 120
 MAX_DAYS_AHEAD = 3
 

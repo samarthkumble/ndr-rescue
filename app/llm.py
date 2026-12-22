@@ -59,6 +59,9 @@ def refine(u: Understanding, conv, today: date) -> Understanding:
     """Ask the AI model what an unclear message means. On any problem, keep the rules' answer."""
     if not config.GEMINI_API_KEY:
         return u
+    lately = db.one("select count(*) filter (where ok) good, count(*) filter (where not ok) bad from llm_calls where at > now() - interval '60 seconds'")
+    if lately["bad"] >= 2 and not lately["good"]:          # it is down right now: do not make every customer wait for it
+        return u
     ndr = db.one("select customer_name, address from ndrs where tenant_id=%s and ndr_id=%s", conv["tenant_id"], conv["ndr_id"])
     sent = mask(u.text, ndr)[:600]
     body = {
@@ -77,6 +80,8 @@ def refine(u: Understanding, conv, today: date) -> Understanding:
                 break
             if r.status_code < 500 and r.status_code != 429:
                 break
+        except httpx.TimeoutException:
+            break                                          # five seconds is all a customer should wait for it
         except (httpx.HTTPError, ValueError, KeyError, IndexError):
             pass
         time.sleep(0.6)
