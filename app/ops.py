@@ -31,11 +31,11 @@ def metrics(source: str = "real"):
         from conversations c where {where}""")
     ai = db.one(f"""select coalesce(sum(tokens_in),0) i, coalesce(sum(tokens_out),0) o, count(l.*) calls, count(distinct l.conversation_id) chats
                     from llm_calls l join conversations c on c.id=l.conversation_id where {where}""")
-    waiting = db.one("select count(*) n from ndrs n join tenants t on t.id=n.tenant_id where t.label='main'")["n"]
+    waiting = db.one("select count(*) n from ndrs n join tenants t on t.id=n.tenant_id where t.label='main' and n.attempted_at < t.created_at")["n"]
     fast = db.one("""select count(*) n, count(*) filter (where c.contacted_at <= n.attempted_at + interval '30 minutes') quick
                      from ndrs n join tenants t on t.id=n.tenant_id left join conversations c on c.tenant_id=n.tenant_id and c.ndr_id=n.ndr_id and c.source<>'eval'
                      where t.label='main' and n.attempted_at >= t.created_at and (c.contacted_at is not null or n.attempted_at < now() - interval '30 minutes')
-                       and extract(hour from n.attempted_at at time zone 'Asia/Kolkata') between %s and %s""", jobs.CONTACT_FROM, jobs.CONTACT_UNTIL - 1)
+                       and (c.contacted_at <= n.attempted_at + interval '30 minutes' or extract(hour from n.attempted_at at time zone 'Asia/Kolkata') between %s and %s)""", jobs.CONTACT_FROM, jobs.CONTACT_UNTIL - 1)
     ai_inr = (float(ai["i"]) * USD_IN + float(ai["o"]) * USD_OUT) / 1e6 * INR
     sent = db.one(f"select count(*) n from messages x join conversations c on c.id=x.conversation_id where x.sender <> 'customer' and {where}")["n"]
     chat_inr = sent * WHATSAPP_INR

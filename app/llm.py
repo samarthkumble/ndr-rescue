@@ -68,7 +68,7 @@ def refine(u: Understanding, conv, today: date) -> Understanding:
         "contents": [{"parts": [{"text": PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"), asked=conv["asked"] or "nothing", text=sent)}]}],
         "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "responseSchema": SCHEMA, "maxOutputTokens": 200, "thinkingConfig": {"thinkingLevel": "minimal"}},
     }
-    began, answer, usage = time.monotonic(), None, {}
+    began, answer, usage, why = time.monotonic(), None, {}, ""
     for attempt in range(2):
         try:
             r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent",
@@ -78,13 +78,17 @@ def refine(u: Understanding, conv, today: date) -> Understanding:
                 usage = data.get("usageMetadata", {})
                 answer = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
                 break
-            if r.status_code < 500 and r.status_code != 429:
+            why = f"HTTP {r.status_code}"
+            if r.status_code < 500:                        # 429 too: our limit is per minute, trying again at once is useless
                 break
         except httpx.TimeoutException:
+            why = "no answer in 5 s"
             break                                          # five seconds is all a customer should wait for it
         except (httpx.HTTPError, ValueError, KeyError, IndexError):
             pass
         time.sleep(0.6)
+    if answer is None:
+        print(f"AI model gave no answer: {why or 'unreadable reply'}")   # no customer text in the log
     db.run("insert into llm_calls (conversation_id, model, tokens_in, tokens_out, ms, ok, sent) values (%s,%s,%s,%s,%s,%s,%s)",
            conv["id"], config.GEMINI_MODEL, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0),
            int((time.monotonic() - began) * 1000), answer is not None, sent)

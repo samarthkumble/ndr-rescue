@@ -272,7 +272,7 @@ def test_a_parcel_already_going_back_is_not_booked():
 
 
 @pytest.mark.parametrize("text", ["Remove me from your list", "delete my number", "leave me alone", "don't disturb me", "बंद करो मैसेज करना", "इनसे कहो मैसेज मत करो, मैसेज बंद",
-                                  "இனிமே மெசேஜ் பண்ணாதீங்க", "message mat karo", "stop messaging me", "unsubscribe", "STOP"])
+                                  "இனிமே மெசேஜ் பண்ணாதீங்க", "message mat karo", "stop messaging me", "unsubscribe", "STOP", "Do not text this number again.", "dont whatsapp me"])
 def test_stop_works_without_any_ai(text):
     c = Chat()
     c.say(text)
@@ -379,3 +379,19 @@ def test_refused_by_mistake_is_not_a_return():
     c = Chat("CUSTOMER_REFUSED")
     c.say("i thought it was a scam so i refused")
     assert not c.conv["plan"].get("rto") and c.conv["stage"] == "open"
+
+
+# From the fourth unseen set.
+def test_only_the_house_number_was_wrong():
+    c = Chat("ADDRESS_ISSUE")
+    r = c.say("you have the wrong house number, it's 118 not 18")
+    assert "118, Civil Lines" in r
+    c.say("yes")
+    assert c.ship["address"]["line1"] == "118, Civil Lines" and c.ship["address"]["pincode"] == "400013"
+
+
+@pytest.mark.parametrize("text,slot", [("morning tomorrow, no sorry afternoon", "afternoon"), ("tomorrow evening, i mean morning", "morning"), ("Tomorrow works. Early if possible", "morning")])
+def test_corrections_and_early(text, slot):
+    c = Chat()
+    c.say(text, "yess")
+    assert c.ship["next_attempt"] == {"date": "2026-12-23", "slot": slot}

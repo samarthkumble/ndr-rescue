@@ -1,0 +1,40 @@
+✗ W01 en reattempt: visit should be ('2026-12-23', 'morning'), is None
+    customer: Tomorrow works. Early if possible
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+    customer: yes
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+
+✗ W04 en reattempt: visit should be ('2026-12-23', 'evening'), is None
+    customer: lol my phone was dead. tmrw eve?
+    agent: Please check: delivery on Wed 23 Dec, evening. Is this correct?
+    customer: yess
+    agent: Sorry, I didn't understand that.
+Please check: delivery on Wed 23 Dec, evening. Is this correct?
+
+✗ W06 en reattempt: visit should be ('2026-12-23', 'afternoon'), is None
+    customer: morning tomorrow, no sorry afternoon
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+    customer: yep
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+
+✗ W28 en address_update: pincode is 560098
+    customer: No 7, 4th Main, Malleshwaram, close to Mantri Mall, 560003
+    agent: Sorry, we don't deliver to 560003. Is there another address with a different pincode?
+    customer: yes correct
+    agent: Please send the house number and street, a nearby landmark, and the 6-digit pincode.
+
+✗ W29 en address_update: line1 is '58, MG Road'
+    customer: you have the wrong house number, it's 118 not 18
+    agent: What is your 6-digit pincode?
+    customer: yes
+    agent: What is a well-known place near you, such as a shop, temple or school?
+
+✗ W47 hi rto: status is NDR
+    customer: मुझे अब इसकी ज़रूरत नहीं है
+    agent: किस दिन आएँ, और सुबह, दोपहर या शाम? हम शुक्रवार 25 दिसंबर तक आ सकते हैं, रविवार छोड़कर।
+    customer: हाँ
+    agent: किस दिन आएँ, और सुबह, दोपहर या शाम? हम शुक्रवार 25 दिसंबर तक आ सकते हैं, रविवार छोड़कर।
+
+44/50 = 88% correct in the TMS
+reply time: median 0.2 s, slowest 21.9 s over 157 replies
+AI: 11 calls, 3 failed, 1947 tokens in, 297 out

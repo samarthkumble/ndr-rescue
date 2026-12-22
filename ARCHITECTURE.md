@@ -76,6 +76,8 @@ A conversation's stage is one of: `open`, `confirming`, `needs_slot` (address or
 | Choice | Why | Price |
 |---|---|---|
 | Rules first, AI second | Same answer every time, testable, most chats cost no AI money, works when Gemini is down | New phrasings need new rules. Our unseen sets show the gap |
+| New failures first, old backlog 40 a day | The 30-minute promise holds and the desk is not flooded | The backlog takes weeks |
+| Five seconds for the AI, then carry on without it | No customer waits long. If two calls in a minute fail, it is skipped | Some unclear messages are asked again |
 | Fixed replies | Legal can read all of them in one file | Less warm than generated text |
 | Read back and wait for yes | A wrong day costs a courier trip | One extra message |
 | Poll the feed as well as the webhook | Karan said the webhook drops events | Uses calls |

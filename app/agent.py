@@ -250,7 +250,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         if not t.replies:
             t.say("you_are_welcome")
         return t.replies
-    if not changed and not t.replies and not (u.elsewhere or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
+    if not changed and not t.replies and not (u.elsewhere or u.house_no or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
         t.say("unclear")
         c["plan"]["unclear"] = c["plan"].get("unclear", 0) + 1
         if c["plan"]["unclear"] >= 3:
@@ -275,6 +275,10 @@ def fill_in(t: Turn, u, text):
         u.slot = u.slot or p.get("slot") or "evening"
         if not (u.day or p.get("day")):
             u.day = dates.next_ok(t.now.date() + timedelta(days=1), u.slot, t.now)
+    if u.house_no and a is None:                          # keep the street, change only the number
+        old = t.ndr["address"]
+        line = re.sub(r"\d+\w*", u.house_no, old.get("line1") or "", count=1)
+        p["address"] = {"line1": line if u.house_no in line else f"{u.house_no}, {line}", "landmark": old.get("landmark") or "", "pincode": old.get("pincode")}
     if u.elsewhere and a is None:
         p["address"] = {}
     if a is None or c["asked"] != "pincode" or u.pincode or u.bad_pincode:
