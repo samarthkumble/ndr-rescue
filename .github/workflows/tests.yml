@@ -20,3 +20,4 @@ jobs:
       - run: python -m pytest -q
       - run: python -m eval.run
       - run: python -m eval.run --lose 0.3 --fail 0.2
+      - run: python -m eval.attack
