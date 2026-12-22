@@ -277,3 +277,68 @@ def test_stop_works_without_any_ai(text):
     c = Chat()
     c.say(text)
     assert c.ship["opted_out"] and c.conv["stage"] == "opted_out"
+
+
+# Found on 22 Dec by playing 23 difficult customers against the live app.
+def test_send_it_or_i_cancel_is_a_request_to_send_it():
+    c = Chat()
+    assert "23 Dec" in c.say("itni ghatiya service, kal bhej do warna cancel")
+    c.say("shaam ko", "haan")
+    assert c.ship["next_attempt"] == {"date": "2026-12-23", "slot": "evening"}
+    d = Chat(awb="A2")
+    d.say("deliver tomorrow morning or cancel it", "yes")
+    assert d.bookings() == 1
+
+
+def test_courier_did_not_call_is_not_never_ordered():
+    c = Chat()
+    r = c.say("are yaar delivery boy ne call hi nahi kiya, ulta likh diya not reachable")
+    assert "wapas" not in r and not c.conv["plan"].get("rto")
+    d = Chat("CUSTOMER_REFUSED", awb="A2")
+    assert "wapas" in d.say("maine nahi kiya ye order")
+
+
+def test_address_in_pieces_keeps_every_piece():
+    c = Chat("ADDRESS_ISSUE")
+    c.say("BMS hostel", "bull temple road, basavanagudi", "near bugle rock park")
+    r = c.say("560019")
+    assert all(x in r for x in ("BMS hostel", "bull temple road", "bugle rock park", "560019"))
+
+
+def test_no_other_address_goes_back_to_the_old_one():
+    c = Chat()
+    c.say("deliver to my office instead")
+    assert c.conv["asked"] == "address"
+    assert "781103" in c.say("3rd floor, Prestige Tech Park, near Cisco gate, 781103")
+    c.say("ok then tomorrow morning", "yes")
+    assert c.bookings() == 1 and not c.tms.events("A1", "ADDRESS_UPDATED")
+
+
+@pytest.mark.parametrize("text", ["bro im in class rn", "bhai 2 min me call karta hu", "driving now", "busy, will call you later", "meeting mein hu"])
+def test_busy_people_are_not_pressed(text):
+    c = Chat()
+    r = c.say(text)
+    assert "understand" not in r and "samajh" not in r and "sirf" not in r
+    c.say("kal shaam", "haan")
+    assert c.bookings() == 1
+
+
+def test_any_time_gets_a_proposal():
+    c = Chat()
+    assert "evening" in c.say("whenever you want") and c.bookings() == 0
+    c.say("yes")
+    assert c.bookings() == 1
+
+
+def test_kannada_words_are_understood_and_answered_in_english():
+    c = Chat()
+    r = c.say("naale sanje kodi")
+    assert "Wed 23 Dec, evening" in r
+    c.say("houdu")
+    assert c.bookings() == 1
+
+
+def test_after_the_25th_is_too_late():
+    c = Chat()
+    assert "25" in c.say("exam chal rahe hai, 25 ke baad") and c.bookings() == 0
+    assert c.conv["plan"].get("day") != "2026-12-26"

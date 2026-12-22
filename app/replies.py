@@ -317,6 +317,12 @@ T = {
         "hi": "मैं सिर्फ़ आपकी डिलीवरी में मदद कर सकता हूँ।",
         "ta": "உங்கள் டெலிவரிக்கு மட்டுமே என்னால் உதவ முடியும்.",
     },
+    "when_free": {
+        "en": "No problem. When you are free, just send the day and morning, afternoon or evening. We can come up to {last}, except Sunday.",
+        "hinglish": "Koi baat nahi. Jab free hon, bas din aur subah, dopahar ya shaam bata dijiye. Hum {last} tak aa sakte hain, Sunday chhod kar.",
+        "hi": "कोई बात नहीं। जब फ़्री हों, बस दिन और सुबह, दोपहर या शाम बता दीजिए। हम {last} तक आ सकते हैं, रविवार छोड़कर।",
+        "ta": "பரவாயில்லை. நேரம் கிடைக்கும்போது நாள், காலை, மதியம் அல்லது மாலை என்று அனுப்புங்கள். {last} வரை வர முடியும், ஞாயிறு தவிர.",
+    },
     "unclear": {
         "en": "Sorry, I didn't understand that.",
         "hinglish": "Sorry, main samajh nahi paya.",

@@ -14,7 +14,7 @@ import httpx
 from . import config, db
 from .nlu import SLOT_WORDS, Understanding
 
-INTENTS = ["choose_time", "return_order", "never_ordered", "pay_online", "pay_cash", "no_money_now", "wait_no_day_given", "yes", "no", "wants_order", "asks_discount_or_refund",
+INTENTS = ["choose_time", "return_order", "never_ordered", "pay_online", "pay_cash", "no_money_now", "wait_no_day_given", "busy_now", "any_time_is_fine", "yes", "no", "wants_order", "asks_discount_or_refund",
            "abusive", "off_topic", "wants_human", "wrong_number", "already_delivered", "courier_never_came", "asks_about_order", "asks_who_we_are",
            "stop_messages", "address_problem", "unclear"]
 SCHEMA = {
@@ -103,6 +103,7 @@ def apply(u: Understanding, a: dict, today: date) -> Understanding:
     n.never_ordered = intent == "never_ordered"
     n.prepaid, n.cash = intent == "pay_online", intent == "pay_cash"
     n.yes, n.no = intent == "yes", intent == "no" and not (n.day or n.slot)
+    n.busy, n.flexible = intent == "busy_now", intent == "any_time_is_fine"
     n.no_cash = intent in ("no_money_now", "wait_no_day_given")
     n.wants_it = intent in ("wants_order", "choose_time")
     n.promise = intent == "asks_discount_or_refund" or u.promise

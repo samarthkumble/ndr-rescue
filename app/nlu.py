@@ -25,6 +25,9 @@ class Understanding:
     never_ordered: bool = False
     prepaid: bool = False
     cash: bool = False               # wants to stay on cash
+    flexible: bool = False           # any time is fine
+    busy: bool = False               # cannot talk right now
+    elsewhere: bool = False          # wants it at another address, not given yet
     no_cash: bool = False            # has no money now, or asks us to wait without naming a day
     wants_it: bool = False
     day: date | None = None
@@ -56,7 +59,7 @@ class Understanding:
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
                     or self.doubt or self.address_fine or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
-                    or self.wants_it or self.cash or self.no_cash or self.note)
+                    or self.wants_it or self.cash or self.no_cash or self.note or self.flexible or self.busy or self.elsewhere)
 
 
 def clean(text: str) -> str:
@@ -80,11 +83,12 @@ HINGLISH_STRONG = rx("hai", "hain", "nahi+n?", "nhi", "kal", "parson?", "haan+",
                      "maine", "kiya", "galat", "ke paas", "accha?", "aap", "tum", "mat", "lunga", "loonga", "lungi", "dunga",
                      "kaun", "kitna", "kitne", "kyun?", "batao", "bekaar", "pagal", "raha", "rahi", "aana", "aaya", "dena", "lena",
                      "somwar", "mangalwar", "budhwar", "guruwar", "shukrawar", "shaniwar", "itwar", "ravivar", "tarikh", "baje",
-                     "band", "ruko", "chhod", "aur", "lekin", "pata", "makaan", "gali", "nakad", "kripya", "wala")
+                     "jana", "jao", "pe", "hu", "hoon", "warna", "band", "ruko", "chhod", "aur", "lekin", "pata", "makaan", "gali", "nakad", "kripya", "wala")
 TANGLISH = rx("naalai\\w*", "nalaik\\w*", "venum", "vendam", "vendaam", "illai?", "aama+", "sari", "saringa", "kaalai\\w*",
               "mathiyam", "maalai\\w*", "innaik\\w*", "anuppunga", "vaanga", "enna", "evlo", "panam", "podhum")
 ENGLISH = rx("pl[sz]", "dlvr\\w*", "2morrow", "2moro", "tmrw?", "b4", "the", "is", "it", "please", "tomorrow", "today", "deliver\\w*", "address", "want", "not", "my", "i", "you", "yes",
              "correct", "order\\w*", "sorry", "send", "what", "can", "will", "after", "home", "near", "come", "house", "no")
+KANNADA = rx("naale", "naalege", "naadiddu", "nadiddu", "sanje", "beligge", "belagge", "madhyahna", "houdu", "howdu", "haudu", "beku", "beda", "kodi", "banni", "[\u0C80-\u0CFF]+")
 NEUTRAL = rx("ok", "okay", "stop", "upi", "cod", "k")
 
 
@@ -93,6 +97,8 @@ def detect_lang(t: str) -> str | None:
         return "ta"
     if DEVANAGARI.search(t):
         return "hi"
+    if KANNADA.search(t):
+        return "en"
     hing, tang, eng = (len(p.findall(t)) for p in (HINGLISH_STRONG, TANGLISH, ENGLISH))
     if tang and tang >= hing and tang >= eng:
         return "ta"
@@ -129,10 +135,18 @@ PROMISE = rx("discounts?", "refunds?", "cashback", "coupon\\w*", "\\d+ ?% ?(off)
 # --- outcomes -------------------------------------------------------------
 NEVER = re.compile(
     r"(never|did ?n[o']?t|did not|have ?n[o']?t|not)\s+(\w+\s+)?(order\w*|book\w*|buy|bought|purchase\w*)"
-    r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(ki\w*|mangaya|mangwaya)|mangaya\s+(hi\s+)?(nahi+n?|nhi)"
+    r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(mangaya|mangwaya)|mangaya\s+(hi\s+)?(nahi+n?|nhi)"
     r"|not my order|mera order (nahi+n?|nhi)"
     r"|ऑर्डर\s*(ही\s*)?नहीं|नहीं\s*(किया|मंगाया|मंगवाया)|ऑर्डर नहीं"
     r"|ஆர்டர்\s*(\S+\s*)?(செய்யவில்லை|செய்யலை|பண்ணல\S*|பண்ண(வே)?\s*இல்ல\S*|போடல\S*)|order pannala")
+NOT_DONE = re.compile(r"(nahi+n?|nhi)\s+kiy\w*|नहीं\s*किया")   # "nahi kiya": the order, unless they talk about a call or a visit
+ABOUT_COURIER = re.compile(r"call|phone|contact|bell|message|msg|try|attempt|aaya|deliver|कॉल|फोन|फोन|संपर्क|डिलीवर")
+OR_CANCEL = re.compile(r"(?<![a-z])(warna|varna|nahi+ to+h?|otherwise|or else|or)\s+(\w+\s+){0,3}(cancel|return|refuse)\w*(\s+(it|kar\w*|do|dunga|dungi|krdo))*|(नहीं तो|वरना)\s+(\S+\s+){0,3}(कैंसल|कैंसिल|रद्द|वापस)(\s+(कर\S*|दो|दूँगा))*"
+                       r"|(இல்லன்னா|இல்லாட்டி|இல்லனா)\s+(\S+\s+){0,2}(கேன்சல்|ரத்து|வேண்டாம்)\S*")
+BUSY = re.compile(r"(?<![a-z])(in|at) (a |my |the )?(class|meeting|lab|exam|lecture|movie|gym|hospital)(?![a-z])|driving|(?<![a-z])busy(?![a-z])|(call|text|message|reply) (you |u )?(later|back|in)|(\d|two|do) min(ute)?s?\s*(me|mein|baad|wait|ruk|later)"
+                  r"|call kart[ai]|baad me(in)? (ba?ta|bol|call|baat)|class (me|mein) h|meeting (me|mein) h|बाद में (बता|बात|कॉल)|व्यस्त|அப்புறம் (சொல்|பேச)|பிஸி")
+FLEXIBLE = re.compile(r"when ?ever|any ?time|any ?day|you decide|up to you|as you (wish|like)|kabhi bhi|kisi bhi (din|time|samay)|koi bhi (din|time)|jab (marzi|mann|chaho)|कभी भी|किसी भी (दिन|समय)|எப்ப(ோது)? வேண?ாலும்|எப்போ வேணும்னாலும்|எந்த நேரமும்")
+ELSEWHERE = re.compile(r"(deliver|send|bring|bhej\w*|laa?o)( it)? (to|at|on) (my )?(office|work|home|other|another|different|new|hostel|pg)|(change|update|new|different|another|dusr[aei]|naya|doosr[aei]) (the |my )?(delivery )?(address|location|pata)|address (change|badal)\w*|(office|dusr[ei] (jagah|address)) (pe|par|me|mein) (bhej|de|la)|पता बदल|दूसरे पते|வேற (முகவரி|அட்ரஸ்)|முகவரி மாற்ற")
 RETURN = re.compile(
     r"(do ?n[o']?t|do not|no longer|not)\s+(\w+\s+)?(want|need|interested)\b(?!\s+(a |any )?(discount|to pay|to talk|refund))"
     r"|(?<![a-z])cancel\w*|return it|return the|take it back|send it back|return kar\w*|return this|(?<!not )(?<!i )(?<!will )(?<![a-z])return(?!\w| (home|on|by|back|from))"
@@ -166,7 +180,7 @@ WANTS = re.compile(r"i want it|i (do |still )?want|i need it|yes i want|still ne
 YES = re.compile(r"^(yes|yeah|yep|yup|ya|yea|ok|okay|okk|k|sure|correct|right|confirm\w*|done|perfect|fine|good|great|agreed|proceed|y|👍|👌|✅"
                  r"|ha+n+|ha+|haa+n?|ji|hanji|haanji|sahi|theek|thee?k|thik|bilkul|pakka|zaroor|kar do|kardo"
                  r"|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|पक्का|कर दो"
-                 r"|ஆம்|ஆமா\S*|சரி\S*|ஓகே|aama+|sari|saringa)(?![a-z\u0900-\u097F])|(that'?s|it is|this is|all) (correct|right|fine|good)|sahi hai|theek hai|thik hai"
+                 r"|ஆம்|ஆமா\S*|சரி\S*|ஓகே|aama+|sari|saringa|houdu|howdu|haudu|ಹೌದು|ಸರಿ)(?![a-z\u0900-\u097F])|(that'?s|it is|this is|all) (correct|right|fine|good)|sahi hai|theek hai|thik hai"
                  r"|सही है|ठीक है|சரியா|சரி$")
 NO = re.compile(r"^(no|nope|nah|not correct|wrong|incorrect|nahi+n?|nhi|na|galat|mat|नहीं|नही|गलत|ना|இல்லை|illa\w*|தவறு|வேண்டாம்)(?![a-z])"
                 r"|not (right|correct)|galat hai|गलत है|sahi nahi|सही नहीं|not that|சரியில்லை")
@@ -176,18 +190,18 @@ WEEKDAYS = [rx("mon(day)?", "somwar", "सोमवार", "திங்கள�
             rx("wed(nesday)?", "budhwar", "बुधवार", "புதன்\\S*"), rx("thu(rs?|rsday)?", "guruwar", "गुरुवार", "बृहस्पतिवार", "வியாழ\\S*"),
             rx("fri(day)?", "shukrawar", "शुक्रवार", "வெள்ளி\\S*"), rx("sat(urday)?", "shaniwar", "शनिवार", "சனி\\S*"),
             rx("sun(day)?", "itwar", "ravivar", "रविवार", "इतवार", "ஞாயிறு?\\S*")]
-DAY_AFTER = rx("day aft\\w*( tomm?or+ow| tmrw?| tom)?", "parson?", "parsu", "after tomorrow", "(in|after) (2|two) days", "(2|two) days (later|from now)", "2 din( baad| mein| me)?", "do din( baad| mein| me)?",
+DAY_AFTER = rx("day aft\\w*( tomm?or+ow| tmrw?| tom)?", "parson?", "parsu", "after tomorrow", "naadiddu", "nadiddu", "ನಾಡಿದ್ದು", "(in|after) (2|two) days", "(2|two) days (later|from now)", "2 din( baad| mein| me)?", "do din( baad| mein| me)?",
                "परसों", "परसो", "दो दिन", "2 दिन", "நாளை மறுநாள்", "நாளன்னைக்கு", "நாளை மறு", "naalai marunaal", "2 நாள்", "இரண்டு நாள்")
 THREE = rx("(in|after) (3|three) days", "3 din( baad| mein| me)?", "teen din( baad| mein| me)?", "तीन दिन", "3 दिन", "3 நாள்", "மூன்று நாள்", "tarso", "tarson", "नरसों")
-TOMORROW = rx("tomm?or+ow", "tomoro", "2moro", "2morrow", "tmrw?", "tmr", "tom", "kal", "next day", "कल", "நாளை\\S*", "நாளைக்கு", "naalaik\\w*", "nalaik\\w*", "naalai")
+TOMORROW = rx("tomm?or+ow", "tomoro", "2moro", "2morrow", "tmrw?", "tmr", "tom", "kal", "next day", "naale", "naalege", "ನಾಳೆ", "कल", "நாளை\\S*", "நாளைக்கு", "naalaik\\w*", "nalaik\\w*", "naalai")
 TODAY = rx("today", "tonight", "aaj", "abhi bhej\\w*", "right now", "आज", "இன்று", "இன்னைக்கு", "innaik\\w*")
 FAR = rx("next week", "agle hafte", "agle week", "after (a |1 |one )?week", "next month", "(4|5|6|7|8|9|10|four|five|six|seven|ten) (days|din|दिन|நாள்)",
          "ek hafte", "अगले हफ्ते", "अगले सप्ताह", "अगले महीने", "அடுத்த வாரம்", "அடுத்த மாதம்", "agle mahine")
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 SLOT_WORDS = {
-    "morning": rx("mornin?g?s?", "mrng", "mrning", "subah", "savere", "breakfast", "before noon", "सुबह", "सवेरे", "காலை\\S*", "kaalai\\w*", "kalaila"),
-    "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dop[ae]?he?a?r", "dupa?he?a?r", "lunch", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
-    "evening": rx("evenin?g?s?", "eve?n?g?", "sha+m", "night", "tonight", "raat", "after office", "शाम", "रात", "மாலை\\S*", "சாயங்கால\\S*", "இரவு\\S*", "maalai\\w*", "sayangalam"),
+    "morning": rx("mornin?g?s?", "mrng", "mrning", "subah", "savere", "breakfast", "before noon", "beligge", "belagge", "ಬೆಳಿಗ್ಗೆ", "ಬೆಳಗ್ಗೆ", "सुबह", "सवेरे", "காலை\\S*", "kaalai\\w*", "kalaila"),
+    "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dop[ae]?he?a?r", "dupa?he?a?r", "lunch", "madhyahna", "ಮಧ್ಯಾಹ್ನ", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
+    "evening": rx("evenin?g?s?", "eve?n?g?", "sha+m", "night", "tonight", "raat", "after office", "sanje", "ಸಂಜೆ", "शाम", "रात", "மாலை\\S*", "சாயங்கால\\S*", "இரவு\\S*", "maalai\\w*", "sayangalam"),
 }
 TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|ish|baje|बजे|மணி|o'?clock)|(?:after|before|b4|around|about|say|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:days|din|st|nd|rd|th|dec|jan)\b)")
 
@@ -221,6 +235,11 @@ def find_day(t, today):
     found = []
     m = re.search(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+)?(" + "|".join(MONTHS) + r")[a-z]*|(" + "|".join(MONTHS)
                   + r")[a-z]*\s+(\d{1,2})(?!\d)|(?<![\d/-])(\d{1,2})[/-](\d{1,2})(?![\d/-])|(?<!\d)(\d{1,2})(?:st|nd|rd|th|\s*(?:tarikh|तारीख|ஆம் தேதி|தேதி))", t)
+    after = re.search(r"after (?:the )?(\d{1,2})(?:st|nd|rd|th)(?! (?:cross|main|floor))|(?<!\d)(1[3-9]|2\d|3[01])(?:st|nd|rd|th| tarikh)? (?:ke baad|के बाद)", t)
+    if after and (d := int(after.group(1) or after.group(2))) <= 31:
+        for ahead in range(0, 62):                         # "after the 25th" means the 26th at the earliest
+            if (today + timedelta(days=ahead)).day == d:
+                return today + timedelta(days=ahead + 1), ahead > 10, 1
     if m:
         d = int(m.group(1) or m.group(4) or m.group(5) or m.group(7))
         mon = MONTHS.index(m.group(2) or m.group(3)) + 1 if (m.group(2) or m.group(3)) else int(m.group(6)) if m.group(6) else None
@@ -344,13 +363,14 @@ FAKE = re.compile(r"(no ?one|nobody|no body|did ?n[o']?t|never|no (delivery|cour
                   r"|(koi|courier|delivery boy)\s*(\w+\s*)?(nahi+n?|nhi)\s*(aaya|aya|aata)|(i was|main) (at )?home|ghar (pe|par) hi (tha|thi)|call (hi )?(nahi+n?|nhi) (aaya|aya|kiya)|jhoo?th|fake|lying"
                   r"|कोई (\S+ )?नहीं आया|घर (पर|पे) (ही )?(था|थी)|कॉल नहीं|झूठ|யாரும் வரவில்லை|வீட்டில்(தான்)? இருந்தேன்|யாரும் அழைக்கவில்லை")
 NOT_HOME = re.compile(r"(nahi+n?|nhi|नहीं|not|n't|wasn)\s*(\w+\s*)?(tha|thi|था|थी|at home|home)|ghar pe nahi")
-ITEM = re.compile(r"(what|which) (is|was|order|item|product|parcel|package|one)\b(?!.*(score|time|price|amount))|what'?s in|kya (hai|cheez|order|saman)|kaun ?sa order|kis cheez|क्या (है|सामान|ऑर्डर)|कौन सा|என்ன (பொருள்|ஆர்டர்|பார்சல்)|எந்த ஆர்டர்")
-AMOUNT = re.compile(r"how much|what.*(price|amount|cost)|kitn[ae]|कितन|எவ்வளவு|evlo")
+ITEM = re.compile(r"(what|which) (is|was|order|item|product|parcel|package|one)\b(?!.*(score|time|price|amount))|what'?s in|is it (a |the )?\w+ (one )?or |colou?r|which size|what size|kaun ?sa (rang|size)|kya (hai|cheez|order|saman)|kaun ?sa order|kis cheez|क्या (है|सामान|ऑर्डर)|कौन सा|என்ன (பொருள்|ஆர்டர்|பார்சல்)|எந்த ஆர்டர்")
+AMOUNT = re.compile(r"how much|(delivery|extra|shipping|cod) (charge|fee)s?|what.*(price|amount|cost)|kitn[ae]|कितन|எவ்வளவு|evlo")
 WHEN = re.compile(r"when (will|is|are|do|can)|kab (aa|tak|mil|de)|कब|எப்போது|eppo|where is my|kahan? hai|कहाँ है|எங்கே")
 OFFTOPIC = rx("cricket", "match", "score", "weather", "recommend\\w*", "movies?", "joke", "ipl", "song", "phone batao", "good phone", "accha? phone",
               "politics", "who won", "kaun jeeta", "मैच", "क्रिकेट", "मौसम", "जीता", "மேட்ச", "கிரிக்கெட", "ஜெயித்த\\S*", "வானிலை")
 NOTE = re.compile(r"(call|phone|ring) (me )?before (coming|delivery|you come)|call before|aane se pehle (call|phone)|pehle (call|phone) kar\w*|आने से पहले|வருவதற்கு முன்"
                   r"|(give|leave|keep|hand)\w* (it )?(with|to|at) (the )?(security|guard|watchman|neighbou?rs?|reception|gate|wife|husband|mother|father|son|daughter|brother|sister)"
+                  r"|(my |mera |meri )?(room ?mate|friend|flat ?mate|brother|sister|wife|husband|mother|father|mom|dad|neighbou?r|bhai|dost|mummy|papa)( can| will| to| could)? (collect|receive|take|pick|le leg\w*|le lenge)\w*|can (my |a )?(\w+ )(collect|receive|take|pick)\w*( it)?"
                   r"|(guard|security|watchman|padosi|neighbou?r) (ko|ke paas) (de|rakh|chhod)\w*|गार्ड|पड़ोसी|பக்கத்து வீட்டில்|வாட்ச்மேன்")
 
 
@@ -369,9 +389,10 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     if m := NOTE.search(t):
         u.note = m.group(0)
 
-    u.never_ordered = bool(NEVER.search(t))
+    about_order = OR_CANCEL.sub(" ", t)                     # "send it tomorrow or I cancel" is a request to send it
+    u.never_ordered = bool(NEVER.search(t)) or bool(NOT_DONE.search(t) and not ABOUT_COURIER.search(t))
     not_cancel = bool(NOT_CANCEL.search(t))
-    u.rto = (u.never_ordered or bool(RETURN.search(t))) and not not_cancel
+    u.rto = (u.never_ordered or bool(RETURN.search(about_order))) and not not_cancel
     if u.promise and not u.never_ordered and re.search(r"if|do toh|to(h)? (le|lunga)|दो तो|கொடுத்தால்|phir|unless|then", t):
         u.rto = False                                      # "give a discount or I return it" is bargaining, not a decision
     lacks_cash = bool(CASH_LACK.search(t))
@@ -402,11 +423,14 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
 
     u.day, far, n_days = find_day(dt, today)
     u.slot, slot_hits = find_slot(dt)
+    u.flexible = bool(FLEXIBLE.search(t)) and not u.rto
     u.extra = {"too_far": far, "days": n_days, "slots": len(slot_hits)}
 
     u.yes = bool(YES.search(t)) and not NO.search(t)
     u.no = bool(NO.search(t)) and not (u.day or u.slot or u.line1 or u.pincode) and not u.prepaid
     u.ask_item, u.ask_amount = bool(ITEM.search(t)), bool(AMOUNT.search(t))
+    u.elsewhere = bool(ELSEWHERE.search(t)) and not (u.line1 or u.pincode)
+    u.busy = bool(BUSY.search(t)) and not (u.day or u.slot or u.line1 or u.pincode or u.rto or u.prepaid)
     u.ask_when = bool(WHEN.search(t)) and not (u.day or u.slot)
     u.offtopic = bool(OFFTOPIC.search(t)) and not (u.slot or u.line1 or u.pincode or u.prepaid or u.rto)
     if u.offtopic:

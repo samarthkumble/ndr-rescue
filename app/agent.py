@@ -7,6 +7,7 @@ How one customer message is handled:
   4. only after the customer says yes: write to the TMS, exactly once  (tms.py)
 Code makes every decision. The AI only helps to read.
 """
+import re
 import secrets
 from datetime import date, datetime, timedelta
 
@@ -215,7 +216,12 @@ def on_message(t: Turn, text: str) -> list[str]:
     if u.offtopic:
         t.say("redirect")
 
+    if u.busy and not u.has_action() and c["stage"] in LIVE_STAGES and not t.booked():
+        t.say("when_free")                                 # do not press someone who is in class
+        return t.replies
+
     before = dict(t.plan)
+    fill_in(t, u, text)
     changed = update_plan(t, u)
     if changed is None:                                    # already answered inside update_plan
         return t.replies
@@ -238,7 +244,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         if not t.replies:
             t.say("you_are_welcome")
         return t.replies
-    if not changed and not t.replies and not (u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
+    if not changed and not t.replies and not (u.elsewhere or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
         t.say("unclear")
         c["plan"]["unclear"] = c["plan"].get("unclear", 0) + 1
         if c["plan"]["unclear"] >= 3:
@@ -253,6 +259,32 @@ def on_message(t: Turn, text: str) -> list[str]:
         return t.replies
     advance(t, u)
     return t.replies
+
+
+def fill_in(t: Turn, u, text):
+    """Things that only make sense together with what was said before."""
+    p, c = t.plan, t.c
+    a = p.get("address")
+    if u.flexible and not t.booked() and not (u.day and u.slot):          # any time is fine: we propose, they confirm
+        u.slot = u.slot or p.get("slot") or "evening"
+        if not (u.day or p.get("day")):
+            u.day = dates.next_ok(t.now.date() + timedelta(days=1), u.slot, t.now)
+    if u.elsewhere and a is None:
+        p["address"] = {}
+    if a is None or c["asked"] != "pincode" or u.pincode or u.bad_pincode:
+        return
+    if a.get("refused") and not (u.line1 or u.landmark):
+        if u.day or u.slot or u.no:                        # no other address: go to the old one, if it was fine
+            if reason(t.ndr) != "ADDRESS_ISSUE":
+                p.pop("address")
+        elif u.yes:                                        # "yes, there is another address"
+            p["address"] = {}
+            u.yes = False
+            u.elsewhere = True
+    elif a.get("line1") and (u.line1 or not u.understood()) and re.search(r"\w{3,}.*\w{2,}", text) and not re.search(r"\?|pin|know|pata nahi|मालूम|தெரிய", text, re.I):
+        more = (u.line1 or text).strip(" ,.")              # the address comes in pieces: keep every piece
+        if more.lower() not in a["line1"].lower():
+            u.line1 = f"{a['line1']}, {more}"[:200]
 
 
 def said_again(plan, u):
@@ -320,6 +352,7 @@ def update_plan(t: Turn, u):
         if u.pincode:
             a["pincode"] = u.pincode
             a.pop("ok", None)
+            a.pop("refused", None)
         if u.bad_pincode:
             a.pop("pincode", None)
             a["bad"] = u.bad_pincode
@@ -358,6 +391,8 @@ def advance(t: Turn, u=None):
         else:
             return ask("ask_address", "address")
     if a is not None:
+        if not a:
+            return ask("ask_address", "address")
         old = t.ndr["address"]
         if a.get("bad"):
             bad = a.pop("bad")
@@ -380,6 +415,7 @@ def advance(t: Turn, u=None):
                 served = {"serviceable": True}             # the write itself checks again
             if not served.get("serviceable"):
                 pin = a.pop("pincode")
+                a["refused"] = pin
                 return ask("not_served", "pincode", pin=pin)
             a["ok"] = True
         if "landmark" not in a:
