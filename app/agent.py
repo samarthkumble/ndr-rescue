@@ -557,7 +557,7 @@ class Busy(Exception):
     pass
 
 
-def lease(conv_id, seconds=70):
+def lease(conv_id, seconds=130):
     """Only one message per conversation at a time, so a double tap on "yes" cannot book twice."""
     return db.one("""update conversations set busy_until = now() + make_interval(secs => %s)
                      where id=%s and (busy_until is null or busy_until < now()) returning *""", seconds, conv_id)

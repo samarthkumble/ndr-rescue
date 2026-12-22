@@ -22,7 +22,7 @@ OPS_PASSCODE = os.getenv("OPS_PASSCODE", "ops-demo")
 TMS_LIMIT_PER_MIN = int(os.getenv("TMS_LIMIT_PER_MIN", "28"))
 TMS_BACKGROUND_LIMIT = int(os.getenv("TMS_BACKGROUND_LIMIT", "16"))
 TMS_TIMEOUT_S = float(os.getenv("TMS_TIMEOUT_S", "8"))
-TMS_DEADLINE_S = float(os.getenv("TMS_DEADLINE_S", "50"))
+TMS_DEADLINE_S = float(os.getenv("TMS_DEADLINE_S", "100"))
 
 CONTACTS_PER_TICK = int(os.getenv("CONTACTS_PER_TICK", "8"))
 CONTACTS_PER_DAY = int(os.getenv("CONTACTS_PER_DAY", "60"))   # pilot cap: start small, raise it when the numbers are good

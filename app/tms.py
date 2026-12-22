@@ -34,21 +34,28 @@ class DbLimiter:
     """Shared rate limit. It lives in Postgres because the app can run as several
     copies at once, and all of them use the same TMS key."""
 
-    def __init__(self, tenant, limit):
-        self.tenant, self.limit = tenant, limit
+    def __init__(self, tenant, limit, pace_from=None):
+        self.tenant, self.limit, self.pace_from = tenant, limit, pace_from or limit
 
     def try_take(self) -> float:
-        """Take one call from the last-60-seconds budget. Returns 0, or seconds to wait."""
+        """Take one call from the last-60-seconds budget. Returns 0, or seconds to wait.
+
+        The first `pace_from` calls go straight through. After that we spread the rest over the time
+        left, so a rush of customers waits a few seconds each instead of one of them waiting a minute."""
         with db.tx() as c:
             c.execute("select pg_advisory_xact_lock(hashtext(%s))", (self.tenant,))
             c.execute("delete from tms_calls where tenant_id=%s and at < clock_timestamp() - interval '61 seconds'",
                       (self.tenant,))
-            row = c.execute("select count(*) n, extract(epoch from min(at) + interval '61 seconds' - clock_timestamp()) w "
+            row = c.execute("select count(*) n, extract(epoch from min(at) + interval '61 seconds' - clock_timestamp()) w, "
+                            "extract(epoch from clock_timestamp() - max(at)) since "
                             "from tms_calls where tenant_id=%s", (self.tenant,)).fetchone()
-            if row["n"] < self.limit:
+            pause = 0.0
+            if self.pace_from <= row["n"] < self.limit:
+                pause = float(row["w"]) / (self.limit - row["n"]) - float(row["since"])
+            if row["n"] < self.limit and pause <= 0:
                 c.execute("insert into tms_calls (tenant_id) values (%s)", (self.tenant,))
                 return 0.0
-            return max(0.2, float(row["w"]))
+            return max(0.2, pause or float(row["w"]))
 
 
 def is_applied(action: str, payload: dict, shipment: dict) -> bool:
@@ -76,7 +83,7 @@ class TmsClient:
     def __init__(self, api_key, limiter=None, http=None, sleep=time.sleep, clock=time.monotonic,
                  deadline_s=None, background=False):
         self.limiter = limiter or DbLimiter(
-            tenant_id(api_key), config.TMS_BACKGROUND_LIMIT if background else config.TMS_LIMIT_PER_MIN)
+            tenant_id(api_key), config.TMS_BACKGROUND_LIMIT if background else config.TMS_LIMIT_PER_MIN, config.TMS_BACKGROUND_LIMIT)
         self.http = http or httpx.Client(base_url=config.TMS_BASE_URL, timeout=config.TMS_TIMEOUT_S)
         self.headers = {"Authorization": f"Bearer {api_key}"}
         self.sleep, self.clock = sleep, clock

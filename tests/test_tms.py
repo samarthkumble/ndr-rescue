@@ -73,3 +73,19 @@ def test_shared_limiter_never_goes_over_the_limit():
     lim = tms_mod.DbLimiter("t1", 5)
     waits = [lim.try_take() for _ in range(7)]
     assert waits[:5] == [0] * 5 and all(w > 50 for w in waits[5:])
+
+
+def test_a_rush_is_spread_out_and_never_passes_the_limit():
+    """40 calls at once. Before this, call 29 met a wall of almost a minute, which was longer than we waited, and failed."""
+    from app import db
+    from app.tms import DbLimiter
+    lim = DbLimiter("rush", 28, 16)
+    assert [lim.try_take() for _ in range(16)] == [0] * 16
+    waits = []
+    for _ in range(12):
+        w = lim.try_take()
+        waits.append(w)
+        db.run("update tms_calls set at = at - make_interval(secs => %s) where tenant_id='rush'", w + 0.01)   # time passes
+        assert lim.try_take() == 0
+    assert max(waits) < 8
+    assert db.one("select count(*) n from tms_calls where tenant_id='rush' and at > clock_timestamp() - interval '60 seconds'")["n"] <= 28

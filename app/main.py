@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from . import agent, config, dates, db, ingest, jobs, ops
-from .tms import TmsClient, TmsRejected, TmsUnavailable
+from .tms import TmsClient, TmsRejected, TmsUnavailable, tenant_id
 
 app = FastAPI(title="Dellivery NDR Rescue", docs_url="/docs", redoc_url=None)
 STATIC = Path(__file__).parent / "static"
@@ -75,12 +75,14 @@ def eval_on():
 @app.post("/api/eval/conversations", dependencies=[Depends(eval_on)])
 def eval_start(b: EvalStart):
     client = TmsClient(b.tms_api_key)
-    n = client.ndr_for(b.awb)
+    known = db.one("select ndr_id from ndrs where tenant_id=%s and awb=%s order by attempted_at desc nulls last limit 1", tenant_id(b.tms_api_key), b.awb)
+    n = known or client.ndr_for(b.awb)                     # the call budget is small: do not read the same NDR twice
     if n is None:
         raise HTTPException(404, "No NDR for this AWB")
     tenant = ingest.ensure_tenant(b.tms_api_key, "eval")
     db.run("update tenants set api_key=%s where id=%s and api_key=''", b.tms_api_key, tenant)
-    ingest.save_ndr(tenant, n)
+    if not known:
+        ingest.save_ndr(tenant, n)
     conv, messages = agent.start(tenant, ingest.load_ndr(tenant, n["ndr_id"]), "eval", client)
     return {"conversation_id": str(conv["id"]), "messages": [{"text": m} for m in messages]}
 
@@ -94,7 +96,7 @@ def eval_message(cid: UUID, b: Text):
 
 def handle_patiently(cid, text):
     """If the previous message is still being handled, wait for it instead of failing."""
-    for _ in range(60):
+    for _ in range(200):
         try:
             return agent.handle(cid, text)
         except agent.Busy:
