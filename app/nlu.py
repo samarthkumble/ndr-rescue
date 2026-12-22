@@ -25,6 +25,7 @@ class Understanding:
     never_ordered: bool = False
     prepaid: bool = False
     cash: bool = False               # wants to stay on cash
+    damaged: bool = False            # the parcel was open, torn or broken at the door
     flexible: bool = False           # any time is fine
     busy: bool = False               # cannot talk right now
     elsewhere: bool = False          # wants it at another address, not given yet
@@ -59,7 +60,7 @@ class Understanding:
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
                     or self.doubt or self.address_fine or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
-                    or self.wants_it or self.cash or self.no_cash or self.note or self.flexible or self.busy or self.elsewhere)
+                    or self.wants_it or self.cash or self.no_cash or self.note or self.damaged or self.flexible or self.busy or self.elsewhere)
 
 
 def clean(text: str) -> str:
@@ -145,13 +146,14 @@ OR_CANCEL = re.compile(r"(?<![a-z])(warna|varna|nahi+ to+h?|otherwise|or else|or
                        r"|(இல்லன்னா|இல்லாட்டி|இல்லனா)\s+(\S+\s+){0,2}(கேன்சல்|ரத்து|வேண்டாம்)\S*")
 BUSY = re.compile(r"(?<![a-z])(in|at) (a |my |the )?(class|meeting|lab|exam|lecture|movie|gym|hospital)(?![a-z])|driving|(?<![a-z])busy(?![a-z])|(call|text|message|reply) (you |u )?(later|back|in)|(\d|two|do) min(ute)?s?\s*(me|mein|baad|wait|ruk|later)"
                   r"|call kart[ai]|baad me(in)? (ba?ta|bol|call|baat)|class (me|mein) h|meeting (me|mein) h|बाद में (बता|बात|कॉल)|व्यस्त|அப்புறம் (சொல்|பேச)|பிஸி")
+DAMAGED = re.compile(r"(?<![a-z])(damaged?|torn|broken|phat[aiei]|toot[aiei]|tut[aiei]|leak(ing|ed)?|khul[aiei] hu\w*|already open(ed)?|seal (open|broken|tut\w*))(?![a-z])|फटा|टूटा|खुला हुआ|உடைந்|கிழிந்")
 FLEXIBLE = re.compile(r"when ?ever|any ?time|any ?day|you decide|up to you|as you (wish|like)|kabhi bhi|kisi bhi (din|time|samay)|koi bhi (din|time)|jab (marzi|mann|chaho)|कभी भी|किसी भी (दिन|समय)|எப்ப(ோது)? வேண?ாலும்|எப்போ வேணும்னாலும்|எந்த நேரமும்")
 ELSEWHERE = re.compile(r"(deliver|send|bring|bhej\w*|laa?o)( it)? (to|at|on) (my )?(office|work|home|other|another|different|new|hostel|pg)|(change|update|new|different|another|dusr[aei]|naya|doosr[aei]) (the |my )?(delivery )?(address|location|pata)|address (change|badal)\w*|(office|dusr[ei] (jagah|address)) (pe|par|me|mein) (bhej|de|la)|पता बदल|दूसरे पते|வேற (முகவரி|அட்ரஸ்)|முகவரி மாற்ற")
 RETURN = re.compile(
     r"(do ?n[o']?t|do not|no longer|not)\s+(\w+\s+)?(want|need|interested)\b(?!\s+(a |any )?(discount|to pay|to talk|refund))"
     r"|(?<![a-z])cancel\w*|return it|return the|take it back|send it back|return kar\w*|return this|(?<!not )(?<!i )(?<!will )(?<![a-z])return(?!\w| (home|on|by|back|from))"
     r"|(nahi+n?|nhi)\s+(chah?iye|chahta|chahti|lena|lunga|loonga|lungi)|(chah?iye|lena)\s+(hi\s+)?(nahi+n?|nhi)"
-    r"|wapa?s\s+(le|bhej|kar)\w*|mat\s+(lao|laana|bhejo)(?!\s+(message|msg))|refuse"
+    r"|wapa?s\s+(le|bhej|kar)\w*|mat\s+(lao|laana|bhejo)(?!\s+(message|msg))|(want to|will|wanna|i'll) refuse"
     r"|नहीं\s*चाहिए|नही\s*चाहिए|नहीं\s*लेना|रद्द|वापस\s*(ले|भेज|कर)|कैंसल|कैंसिल"
     r"|வேண்டாம்|ரத்து|திருப்பி\s*(அனுப்ப|எடுத்து)|vendam|vendaam")
 NOT_CANCEL = re.compile(r"still (want|need) (it|this|my|the)|(did ?n[o']?t|never|not) (\w+ )?(refuse|reject)\w*|(mana|refuse) (nahi+n?|nhi)|मना नहीं|மறுக்க(வே)? ?(இல்ல|வில்லை)|"
@@ -178,7 +180,7 @@ WANTS = re.compile(r"i want it|i (do |still )?want|i need it|yes i want|still ne
                    r"|हाँ चाहिए|हां चाहिए|(?<!नहीं )चाहिए|(?<!இனி )வேண்டும்|வேணும்|venum|deliver again|try again|re-?deliver|bhej d[oi]|भेज दी|bring it|send it")
 
 YES = re.compile(r"^(yes|yeah|yep|yup|ya|yea|ok|okay|okk|k|sure|correct|right|confirm\w*|done|perfect|fine|good|great|agreed|proceed|y|👍|👌|✅"
-                 r"|ha+n+|ha+|haa+n?|ji|hanji|haanji|sahi|theek|thee?k|thik|bilkul|pakka|zaroor|kar do|kardo"
+                 r"|ha+n+|ha+|haa+n?|hn|hnn|hnji|ji|hanji|haanji|sahi|theek|thee?k|thik|bilkul|pakka|zaroor|kar do|kardo"
                  r"|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|पक्का|कर दो"
                  r"|ஆம்|ஆமா\S*|சரி\S*|ஓகே|aama+|sari|saringa|houdu|howdu|haudu|ಹೌದು|ಸರಿ)(?![a-z\u0900-\u097F])|(that'?s|it is|this is|all) (correct|right|fine|good)|sahi hai|theek hai|thik hai"
                  r"|सही है|ठीक है|சரியா|சரி$")
@@ -203,7 +205,7 @@ SLOT_WORDS = {
     "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dop[ae]?he?a?r", "dupa?he?a?r", "lunch", "madhyahna", "ಮಧ್ಯಾಹ್ನ", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
     "evening": rx("evenin?g?s?", "eve?n?g?", "sha+m", "night", "tonight", "raat", "after office", "sanje", "ಸಂಜೆ", "शाम", "रात", "மாலை\\S*", "சாயங்கால\\S*", "இரவு\\S*", "maalai\\w*", "sayangalam"),
 }
-TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|ish|baje|बजे|மணி|o'?clock)|(?:after|before|b4|around|about|say|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:days|din|st|nd|rd|th|dec|jan)\b)")
+TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|ish|baje|बजे|மணி|o'?clock)|(?:after|before|b4|around|about|say|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:am|pm|a\.m\.?|p\.m\.?|days|din|st|nd|rd|th|dec|jan)\b)")
 
 
 BEFORE_NOON = re.compile(r"(before|by|b4) (lunch|noon|12( ?pm| noon| o'?clock| baje)?)(?!\d)|(lunch|dopah?a?r|12 baje|12)\s+(se|ke) (pehle|pahle|phle)|(दोपहर|लंच|12 बजे) से पहले|(மதியத்து\S*|12 மணி\S*) முன்\S*")
@@ -296,7 +298,7 @@ LEAD = re.compile(
 LEAD2 = re.compile(r"^\s*(please |pls )?(add|write|note|put)( this| the)?( address)?(?= )|^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)|(the |my )?(full|new|correct|right) address( is|:)?"
                    r"|(sahi|naya|mera|pura|poora) (address|pata)( hai)?|address( is)?|pata|(सही|नया|पूरा|मेरा) पता( है)?|(சரியான|புதிய|முழு) முகவரி)\s*[:,-]*\s*", re.I)
 HOUSE_IS = re.compile(r"^\s*(the |my |our )?(house|flat|door|plot|home) (number|no\.?) is\s*:?\s*", re.I)
-ADDRESS_FINE = re.compile(r"(address|adress|pata)( \w+){0,2} (correct|right|fine|ok|okay|same|sahi|theek|thik)(?! (one|address|hai kya))|(correct|right|same|sahi|purana) (address|pata) (hi|hai|only)|पता( \S+)? (सही|ठीक)|முகவரி( \S+)? (சரி|அதே)")
+ADDRESS_FINE = re.compile(r"(address|adress|pata)( \w+){0,2} (correct|right|fine|ok|okay|same|sahi|theek|thik)(?! (one|address|hai kya))|(same|purana|old) (address|pata)(?! nahi)|(correct|right|sahi) (address|pata) (hi|hai|only)|पता( \S+)? (सही|ठीक)|முகவரி( \S+)? (சரி|அதே)")
 PIN_BIT = re.compile(r"[,.]?\s*(and\s+)?((the\s+)?(pin ?codes?|pin|zip)( is| hai|:)?|पिन ?कोड( है)?|பின் ?கோடு)?\s*[-:]?\s*(?<!\d)(\d{3}\s?\d{3}|\d{4,8})(?!\d)(\s*(hai|है))?", re.I)
 MARK_BEFORE = re.compile(r"(?:^|[,.]|\s)\s*(?:landmark|land mark|लैंडमार्क|near ?by|near|opposite|opp\.?|behind|beside|next to|close to|adjacent to)\s*(?:is|hai|to|:|-)?\s*([^,.;।]+)", re.I)
 MARK_AFTER = re.compile(r"(?:^|[,.;])\s*([^,.;।]+?)\s+(?:ke (?:paas|pass|saamne|samne|piche|peeche|bagal(?: mein)?)|के (?:पास|सामने|पीछे|बगल में)|அருகில்|அருகே|எதிரில்|பக்கத்தில்|பின்னால்)(?=[\s,.;।]|$)", re.I)
@@ -371,6 +373,7 @@ OFFTOPIC = rx("cricket", "match", "score", "weather", "recommend\\w*", "movies?"
 NOTE = re.compile(r"(call|phone|ring) (me )?before (coming|delivery|you come)|call before|aane se pehle (call|phone)|pehle (call|phone) kar\w*|आने से पहले|வருவதற்கு முன்"
                   r"|(give|leave|keep|hand)\w* (it )?(with|to|at) (the )?(security|guard|watchman|neighbou?rs?|reception|gate|wife|husband|mother|father|son|daughter|brother|sister)"
                   r"|(my |mera |meri )?(room ?mate|friend|flat ?mate|brother|sister|wife|husband|mother|father|mom|dad|neighbou?r|bhai|dost|mummy|papa)( can| will| to| could)? (collect|receive|take|pick|le leg\w*|le lenge)\w*|can (my |a )?(\w+ )(collect|receive|take|pick)\w*( it)?"
+                  r"|(mere |meri |my )?(bhai|behen|dost|room ?mate|mummy|papa|biwi|wife|husband) ko (de|dena)\w*( de\w*)?"
                   r"|(guard|security|watchman|padosi|neighbou?r) (ko|ke paas) (de|rakh|chhod)\w*|गार्ड|पड़ोसी|பக்கத்து வீட்டில்|வாட்ச்மேன்")
 
 
@@ -399,6 +402,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.prepaid = bool(ONLINE.search(t)) and not NO_ONLINE.search(t) and not (u.rto and not lacks_cash)
     u.no_cash = bool(NO_MONEY.search(t)) and not u.prepaid and not u.rto
     u.cash = bool(CASH_WANT.search(t) or NO_ONLINE.search(t)) and not lacks_cash and not u.prepaid
+    u.damaged = bool(DAMAGED.search(t))
     u.wants_it = (bool(WANTS.search(t) or FAMILY_ORDER.search(t)) or not_cancel) and not u.rto
 
     # Address first: a pincode or house number must not be read as a date or a time.

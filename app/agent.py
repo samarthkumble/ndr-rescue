@@ -188,7 +188,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         t.set(stage="closed", outcome="wrong_number", asked=None, plan={})
         t.attention("Wrong number: find another way to reach the customer")
         return t.replies
-    if u.already_got:
+    if u.already_got and not u.damaged:
         return to_desk(t, "Customer says it was already delivered")
     if u.human:
         return to_desk(t, "Customer asked for a person")
@@ -206,6 +206,12 @@ def on_message(t: Turn, text: str) -> list[str]:
     if u.fake_attempt:
         t.say("sorry_missed")
         t.attention("Customer says the courier never came")
+    if u.damaged:
+        t.say("sorry_damaged")
+        t.attention("Customer says the parcel was damaged")
+        if not u.has_action():
+            t.say("return_or_visit")                       # a return or another visit is still their choice
+            return t.replies
     if u.doubt:
         t.say("who_we_are")
     elif (u.ask_item or u.ask_amount) and not u.has_action():
@@ -281,6 +287,8 @@ def fill_in(t: Turn, u, text):
             p["address"] = {}
             u.yes = False
             u.elsewhere = True
+    elif a.get("line1") and (u.day or u.slot or u.yes or u.no) and not u.line1:
+        a["pincode"] = t.ndr["address"].get("pincode")      # asked once, not given: keep the old one, the read-back shows it
     elif a.get("line1") and (u.line1 or not u.understood()) and re.search(r"\w{3,}.*\w{2,}", text) and not re.search(r"\?|pin|know|pata nahi|मालूम|தெரிய", text, re.I):
         more = (u.line1 or text).strip(" ,.")              # the address comes in pieces: keep every piece
         if more.lower() not in a["line1"].lower():
@@ -300,7 +308,7 @@ def said_again(plan, u):
 
 def describe(u):
     """What we understood, without any personal detail."""
-    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "address_fine", "fake_attempt") if getattr(u, k)]
+    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "address_fine", "damaged", "fake_attempt") if getattr(u, k)]
     if u.day:
         names.append(str(u.day))
     names += [x for x in (u.slot,) if x] + (["address"] if (u.line1 or u.landmark or u.pincode or u.bad_pincode) else [])

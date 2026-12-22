@@ -342,3 +342,40 @@ def test_after_the_25th_is_too_late():
     c = Chat()
     assert "25" in c.say("exam chal rahe hai, 25 ke baad") and c.bookings() == 0
     assert c.conv["plan"].get("day") != "2026-12-26"
+
+
+@pytest.mark.parametrize("text,slot", [("can u come at 6am tomorrow", "morning"), ("tomorrow at 7 am", "morning"), ("tomorrow by 11am", "morning"), ("tomorrow at 6", "evening"),
+                                       ("tomorrow at 6pm", "evening"), ("kal subah 6 baje", "morning"), ("tomorrow around 1 pm", "afternoon"), ("tomorrow 5:30 a.m.", "morning"), ("tomorrow after 8 pm", "evening")])
+def test_clock_times(text, slot):
+    c = Chat()
+    c.say(text, "yes")
+    assert c.ship["next_attempt"] == {"date": "2026-12-23", "slot": slot}
+
+
+def test_lazy_courier_same_address():
+    c = Chat("ADDRESS_ISSUE")
+    assert "pincode" not in c.say("same address yaar, he is lazy")
+    c.say("tomorrow morning", "yes")
+    assert c.bookings() == 1
+
+
+def test_pincode_asked_once_then_the_old_one_is_read_back():
+    c = Chat("ADDRESS_ISSUE")
+    r = c.say("flat 12 rose villa, near sbi bank", "tomorrow morning")
+    assert c.conv["stage"] == "confirming" and c.ship["address"]["pincode"] in r
+    c.say("yes")
+    assert c.bookings() == 1
+
+
+def test_damaged_parcel_is_reported_and_the_customer_still_chooses():
+    c = Chat("CUSTOMER_REFUSED")
+    c.say("box phata hua tha")
+    assert "damaged" in c.conv["attention"] and c.conv["stage"] == "open"
+    c.say("wapas le lo", "hn")
+    assert c.conv["outcome"] == "rto"
+
+
+def test_refused_by_mistake_is_not_a_return():
+    c = Chat("CUSTOMER_REFUSED")
+    c.say("i thought it was a scam so i refused")
+    assert not c.conv["plan"].get("rto")

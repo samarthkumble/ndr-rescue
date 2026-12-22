@@ -323,6 +323,18 @@ T = {
         "hi": "कोई बात नहीं। जब फ़्री हों, बस दिन और सुबह, दोपहर या शाम बता दीजिए। हम {last} तक आ सकते हैं, रविवार छोड़कर।",
         "ta": "பரவாயில்லை. நேரம் கிடைக்கும்போது நாள், காலை, மதியம் அல்லது மாலை என்று அனுப்புங்கள். {last} வரை வர முடியும், ஞாயிறு தவிர.",
     },
+    "return_or_visit": {
+        "en": "Should we send the order back, or do you want another delivery?",
+        "hinglish": "Order wapas bhej dein, ya aap dobara delivery chahte hain?",
+        "hi": "ऑर्डर वापस भेज दें, या आप दोबारा डिलीवरी चाहते हैं?",
+        "ta": "ஆர்டரை திருப்பி அனுப்பவா, அல்லது மீண்டும் டெலிவரி வேண்டுமா?",
+    },
+    "sorry_damaged": {
+        "en": "Sorry about that. I have told our team the parcel was damaged.",
+        "hinglish": "Iske liye maaf kijiye. Maine team ko bata diya hai ki parcel kharab tha.",
+        "hi": "इसके लिए माफ़ कीजिए। मैंने टीम को बता दिया है कि पार्सल ख़राब था।",
+        "ta": "மன்னிக்கவும். பார்சல் சேதமடைந்திருந்ததை எங்கள் குழுவிடம் தெரிவித்துவிட்டேன்.",
+    },
     "unclear": {
         "en": "Sorry, I didn't understand that.",
         "hinglish": "Sorry, main samajh nahi paya.",
