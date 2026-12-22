@@ -308,3 +308,11 @@ def test_a_late_reply_is_answered_even_after_the_case_went_to_the_desk(desk, tms
     desk.post(f"/api/chat/{token}", json={"text": "yes"})
     assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == 1
     assert db.one("select attention from conversations")["attention"] is None
+
+
+def test_a_pretend_customer_can_be_called_at_night(desk, tms, chat, monkeypatch):
+    """A judge may open the demo at 11 PM. The night rule protects real people."""
+    cid, _ = chat
+    db.run("update conversations set source='simulated'")
+    monkeypatch.setattr(dates, "now_ist", lambda: NOW.replace(hour=23))
+    assert desk.post(f"/api/ops/conversations/{cid}/call").status_code == 200

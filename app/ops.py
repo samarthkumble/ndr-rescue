@@ -214,7 +214,7 @@ def start_call(cid: UUID):
     if stopped or t.booked() or t.c["outcome"] == "rto":
         agent.save(t)
         raise HTTPException(409, "This customer said STOP. Nobody may call them." if stopped else "This order is already settled")
-    if not jobs.awake(t.now):
+    if t.c["source"] == "live" and not jobs.awake(t.now):  # pretend customers can be called at any hour
         agent.save(t)
         raise HTTPException(409, "No calls between 9 PM and 8 AM")
     voice.ring(t)
