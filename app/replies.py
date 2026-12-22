@@ -341,6 +341,12 @@ T = {
         "hi": "माफ़ कीजिए, हमारे पास ग़लत नंबर है। इस ऑर्डर के लिए अब संदेश नहीं आएगा।",
         "ta": "மன்னிக்கவும், எங்களிடம் தவறான எண் உள்ளது. இந்த ஆர்டர் பற்றி இனி செய்தி வராது.",
     },
+    "who_we_are": {
+        "en": "This is Dellivery, the courier for your {brand} order: {item}, ₹{amount}, tracking number {awb}. We will never ask for an OTP, PIN or card details here.",
+        "hinglish": "Ye Dellivery hai, aapke {brand} order ka courier: {item}, ₹{amount}, tracking number {awb}. Hum yahan kabhi OTP, PIN ya card details nahi maangenge.",
+        "hi": "यह Dellivery है, आपके {brand} ऑर्डर का कूरियर: {item}, ₹{amount}, ट्रैकिंग नंबर {awb}। हम यहाँ कभी OTP, PIN या कार्ड की जानकारी नहीं माँगेंगे।",
+        "ta": "இது Dellivery, உங்கள் {brand} ஆர்டரின் கூரியர்: {item}, ₹{amount}, கண்காணிப்பு எண் {awb}. OTP, PIN அல்லது கார்டு விவரங்களை இங்கே ஒருபோதும் கேட்க மாட்டோம்.",
+    },
     "the_order": {
         "en": "It is {item} from {brand}, ₹{amount} on delivery.",
         "hinglish": "Ye {brand} ka {item} hai, delivery par ₹{amount} dene hain.",

@@ -15,7 +15,7 @@ from . import config, db
 from .nlu import SLOT_WORDS, Understanding
 
 INTENTS = ["choose_time", "return_order", "never_ordered", "pay_online", "pay_cash", "no_money_now", "wait_no_day_given", "yes", "no", "wants_order", "asks_discount_or_refund",
-           "abusive", "off_topic", "wants_human", "wrong_number", "already_delivered", "courier_never_came", "asks_about_order",
+           "abusive", "off_topic", "wants_human", "wrong_number", "already_delivered", "courier_never_came", "asks_about_order", "asks_who_we_are",
            "stop_messages", "address_problem", "unclear"]
 SCHEMA = {
     "type": "OBJECT",
@@ -110,6 +110,7 @@ def apply(u: Understanding, a: dict, today: date) -> Understanding:
     n.offtopic = intent == "off_topic"
     n.human, n.wrong_number = intent == "wants_human", intent == "wrong_number"
     n.already_got, n.fake_attempt = intent == "already_delivered", intent == "courier_never_came"
+    n.doubt = intent == "asks_who_we_are"
     n.ask_item = intent == "asks_about_order"
     n.stop = intent == "stop_messages"
     n.address_talk = intent == "address_problem"

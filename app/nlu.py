@@ -38,6 +38,7 @@ class Understanding:
     wrong_number: bool = False
     already_got: bool = False
     fake_attempt: bool = False       # "nobody came": the courier may have marked it falsely
+    doubt: bool = False              # asks who we are or whether this is a scam
     ask_item: bool = False
     ask_amount: bool = False
     ask_when: bool = False
@@ -53,7 +54,7 @@ class Understanding:
     def understood(self):
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
-                    or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
+                    or self.doubt or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
                     or self.wants_it or self.cash or self.no_cash or self.note)
 
 
@@ -152,6 +153,11 @@ CASH_WANT = re.compile(r"cash (only|hi|ready|de|dunga|se|on delivery)|(will|only
 NO_MONEY = re.compile(r"(no|not|n't|dont|didnt|without)\s+(\w+\s+){0,2}(money|cash)|(paise?|paisa|cash)\s+(\w+\s+){0,2}(nahi+n?|nhi|khatam)"
                       r"|(पैसे|पैसा|नकद|कैश)\s*(\S+\s+)?नहीं|(பணம்|காசு|கேஷ்)\s*(\S+\s+)?(இல்ல|இல்லை)|(salary|sambalam|சம்பளம்|सैलरी|वेतन|तनख्वाह)")
 CASH_LACK = re.compile(r"(no|not|n't|without)\s+(\w+\s+){0,3}cash|cash\s+(nahi+n?|nhi|khatam)|(नकद|कैश)\s*नहीं|பணம்\s*இல்லை|கேஷ்\s*இல்லை")
+DOUBT = re.compile(r"who (is|are) (this|you|u)|who('s| r) (this|u)|(is|are) (this|it|you|u) (a |an )?(\w+ )?(fraud|scam|fake|spam|real|genuine|legit)|(fraud|scam|fake|spam)( hai| toh nahi| to nahi| kya| call| message| msg)*\s*\?"
+                   r"|(aap|tum|ye|yeh) kaun|kaun (ho|hai|bol)|kaise (maan|bharosa|trust|yakin)|how (do|can) i (know|trust|believe)"
+                   r"|(आप|तुम|यह|ये) कौन|कौन (हो|हैं|है|बोल)|(धोखा|फ्रॉड|फर्जी|स्कैम)[^!]*\?|நீங்க(ள்)? யார்|யார் (நீ|இது)|(மோசடி|ஃபிராடு)[^!]*(\?|யா|வா)")
+FAMILY_ORDER = re.compile(r"(brother|sister|son|daughter|wife|husband|mother|father|mom|mum|dad|papa|mummy|cousin|roommate|bhai|behen|didi|biwi|beta|beti|pati|patni)\w*( ne)?( \w+){0,2} (ordered|order (kiya|kari|ki)|mangaya|mangwaya|bought)"
+                          r"|(भाई|बहन|बेटे|बेटी|पत्नी|पति|मम्मी|पापा) ने( \S+){0,2} (ऑर्डर|मंगाया|मंगवाया)|(தம்பி|அண்ணன்|அக்கா|தங்கை|மகன்|மகள்|மனைவி|கணவர்)( \S+){0,2} ஆர்டர்")
 WANTS = re.compile(r"i want it|i (do |still )?want|i need it|yes i want|still need|haan? chah?iye|(?<!nahi )(?<!nahin )(?<!nhi )chah?iye"
                    r"|हाँ चाहिए|हां चाहिए|(?<!नहीं )चाहिए|(?<!இனி )வேண்டும்|வேணும்|venum|deliver again|try again|re-?deliver|bhej d[oi]|भेज दी|bring it|send it")
 
@@ -342,7 +348,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
         u.stop = True
         return u
 
-    u.abuse = bool(ABUSE.search(t))
+    u.doubt = bool(DOUBT.search(t))
+    u.abuse = bool(ABUSE.search(DOUBT.sub(" ", t)))        # "is this a scam?" is a fair question, "scam company!" is not
     u.promise = bool(PROMISE.search(t))
     u.human, u.wrong_number, u.already_got = (bool(p.search(t)) for p in (HUMAN, WRONG_NUMBER, GOT))
     u.fake_attempt = bool(FAKE.search(t)) and not NOT_HOME.search(t)
@@ -358,7 +365,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.prepaid = bool(ONLINE.search(t)) and not NO_ONLINE.search(t) and not (u.rto and not lacks_cash)
     u.no_cash = bool(NO_MONEY.search(t)) and not u.prepaid and not u.rto
     u.cash = bool(CASH_WANT.search(t) or NO_ONLINE.search(t)) and not lacks_cash and not u.prepaid
-    u.wants_it = (bool(WANTS.search(t)) or not_cancel) and not u.rto
+    u.wants_it = (bool(WANTS.search(t) or FAMILY_ORDER.search(t)) or not_cancel) and not u.rto
 
     # Address first: a pincode or house number must not be read as a date or a time.
     about_address = asked in ("address", "house", "landmark", "pincode") and not (u.rto or u.prepaid)

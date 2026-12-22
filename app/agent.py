@@ -36,7 +36,7 @@ class Turn:
     def facts(self):
         items = self.ndr["items"] or [{}]
         name = items[0].get("name", "your item") + (f" +{len(items) - 1}" if len(items) > 1 else "")
-        return {"brand": self.ndr["brand"], "amount": int(self.ndr["cod_amount"] or 0), "item": name,
+        return {"awb": self.ndr["awb"], "brand": self.ndr["brand"], "amount": int(self.ndr["cod_amount"] or 0), "item": name,
                 "name": (self.ndr["customer_name"] or "").split(" ")[0],
                 "last": day_text(self.last_day(), self.c["lang"])}
 
@@ -194,7 +194,9 @@ def on_message(t: Turn, text: str) -> list[str]:
     if u.fake_attempt:
         t.say("sorry_missed")
         t.attention("Customer says the courier never came")
-    if (u.ask_item or u.ask_amount) and not u.has_action():
+    if u.doubt:
+        t.say("who_we_are")
+    elif (u.ask_item or u.ask_amount) and not u.has_action():
         t.say("the_order")
     if u.note:
         t.plan["note"] = u.note[:80]
@@ -255,7 +257,7 @@ def said_again(plan, u):
 
 def describe(u):
     """What we understood, without any personal detail."""
-    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "fake_attempt") if getattr(u, k)]
+    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "fake_attempt") if getattr(u, k)]
     if u.day:
         names.append(str(u.day))
     names += [x for x in (u.slot,) if x] + (["address"] if (u.line1 or u.landmark or u.pincode or u.bad_pincode) else [])

@@ -199,3 +199,26 @@ def test_repeating_the_plan_counts_as_yes_but_a_question_does_not():
     c = Chat("COD_NOT_READY", awb="A2")
     c.say("online kar dunga", "online kar dunga")
     assert c.ship["payment_mode"] == "PREPAID_PENDING"
+
+
+@pytest.mark.parametrize("text", ["who is this? is this fraud", "is this a scam?", "aap kaun ho", "yeh fraud toh nahi?", "आप कौन हैं", "நீங்க யார்"])
+def test_a_worried_customer_is_told_who_we_are(text):
+    c = Chat()
+    r = c.say(text)
+    assert "Dellivery" in r and "OTP" in r and "A1" in r
+    assert c.conv["stage"] == "open"
+    c.say("tomorrow evening", "yes")
+    assert c.bookings() == 1
+
+
+def test_calling_us_a_fraud_company_is_still_abuse():
+    c = Chat()
+    c.say("fraud company, useless people")
+    assert c.conv["stage"] == "closed"
+
+
+@pytest.mark.parametrize("text", ["my brother ordered it i think", "wife ne order kiya tha", "भाई ने मंगाया था"])
+def test_ordered_by_family_means_ask_for_a_time(text):
+    c = Chat("CUSTOMER_REFUSED")
+    r = c.say(text)
+    assert "understand" not in r and "samajh nahi" not in r and c.conv["stage"] == "open"
