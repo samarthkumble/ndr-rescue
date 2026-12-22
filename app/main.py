@@ -70,6 +70,7 @@ class EvalStart(BaseModel):
 
 class Text(BaseModel):
     text: str = Field(max_length=5000)
+    via: str = "typed"                                     # on a call: spoken, typed or button
 
 
 def eval_on():
@@ -147,7 +148,7 @@ def call(token: str, step: str, b: Text):
     if step == "say":
         for _ in range(200):
             try:
-                return voice.answer(c["id"], b.text)
+                return voice.answer(c["id"], b.text, b.via)
             except agent.Busy:
                 time.sleep(0.5)
         raise HTTPException(409, "Still handling the last thing you said")

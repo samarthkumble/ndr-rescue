@@ -29,16 +29,19 @@ def opening(t):
     t.replies = [question if needs_address else text]      # an address question is also sent as a chat message
     t.set(asked="address" if needs_address else "start")
     agent.save(t)
-    return {"speak": speakable(text, t.c["lang"]), "lang": t.c["lang"], "end": needs_address}
+    return {"speak": speakable(text, t.c["lang"]), "lang": t.c["lang"], "end": needs_address, "asked": "day"}
 
 
-def answer(conv_id, text):
-    """One thing the customer said on the phone."""
+def answer(conv_id, text, via="typed"):
+    """One thing the customer said on the phone. `via` is kept so we can see how often speech really works."""
+    row = db.one("select tenant_id, awb from conversations where id=%s", conv_id)
+    db.run("insert into events (tenant_id, awb, conversation_id, actor, kind, detail) values (%s,%s,%s,'customer','call_input',%s)",
+           row["tenant_id"], row["awb"], conv_id, via if via in ("spoken", "button") else "typed")
     replies = agent.handle(conv_id, text)
     c = db.one("select stage, asked, lang from conversations where id=%s", conv_id)
     if c["asked"] in ADDRESS_QUESTIONS and c["stage"] in agent.LIVE_STAGES:
         return {"speak": say("call_address", c["lang"]), "lang": c["lang"], "end": True}
-    return {"speak": speakable(" ".join(replies), c["lang"]), "lang": c["lang"], "end": c["stage"] not in agent.LIVE_STAGES}
+    return {"speak": speakable(" ".join(replies), c["lang"]), "lang": c["lang"], "end": c["stage"] not in agent.LIVE_STAGES, "asked": c["asked"]}
 
 
 def hang_up(t):
