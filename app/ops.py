@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import agent, config, dates, db, ingest, jobs
+from . import agent, config, dates, db, ingest, jobs, voice
 from .replies import LANGS
 from .tms import TmsClient, TmsUnavailable
 
@@ -205,6 +205,20 @@ def remind_now(cid: UUID):
         raise HTTPException(409, "This chat is not waiting for the customer")
     jobs.remind(t)
     return {"ok": True}
+
+
+@router.post("/conversations/{cid}/call")
+def start_call(cid: UUID):
+    t = leased(cid)
+    stopped = t.c["stage"] == "opted_out" or agent.is_opted_out(t.c["tenant_id"], t.ndr, t.c["source"])
+    if stopped or t.booked() or t.c["outcome"] == "rto":
+        agent.save(t)
+        raise HTTPException(409, "This customer said STOP. Nobody may call them." if stopped else "This order is already settled")
+    if not jobs.awake(t.now):
+        agent.save(t)
+        raise HTTPException(409, "No calls between 9 PM and 8 AM")
+    voice.ring(t)
+    return {"url": f"/call/{t.c['token']}"}
 
 
 class NewNdr(BaseModel):

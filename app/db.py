@@ -124,9 +124,15 @@ create table if not exists llm_calls (
   sent text,                         -- the exact masked text we sent, for the legal audit
   at timestamptz not null default now()
 );
+create table if not exists simulations (  -- pretend customers, see app/simulate.py
+  conversation_id uuid primary key references conversations(id) on delete cascade,
+  turns jsonb not null,
+  extra int not null default 0,
+  next_at timestamptz not null
+);
 create table if not exists settings (key text primary key, value jsonb not null);
 """
-TABLES = ("tenants ndrs conversations messages events writes opt_outs tms_calls "
+TABLES = ("simulations tenants ndrs conversations messages events writes opt_outs tms_calls "
           "brands llm_calls settings").split()
 
 _pool: ConnectionPool | None = None

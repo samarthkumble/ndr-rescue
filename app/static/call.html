@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Call from Dellivery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231f4fd8%27/%3E%3Cpath d=%27M7 12l9-5 9 5v9l-9 5-9-5zM7 12l9 5 9-5M16 17v9%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/base.css">
+<style>
+body{background:var(--ink);color:#fff}
+main{max-width:440px;min-height:100dvh;margin:auto;padding:44px 22px 26px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+h1{font-size:28px;line-height:1.2}#state{color:#c3c9e6;min-height:26px;font-size:17px}
+.face{width:112px;height:112px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-size:52px;font-weight:700;position:relative}
+.face:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid #7b93ff;opacity:0}
+@media (prefers-reduced-motion:no-preference){.ringing .face:after{animation:ring 1.4s infinite}.listening .face:after{animation:ring 2.4s infinite;border-color:#57d6a4}}
+@keyframes ring{0%{transform:scale(.95);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+#lines{flex:1;width:100%;overflow-y:auto;display:flex;flex-direction:column;gap:8px;text-align:left;max-height:44dvh;padding:6px 2px}
+#lines p{padding:9px 13px;border-radius:12px;max-width:88%}#lines .them{background:#2a3060;align-self:flex-start}#lines .me{background:#0d5d45;align-self:flex-end}
+.keys{display:flex;gap:44px;justify-content:center}.keys button{width:74px;height:74px;border-radius:50%;border:0;color:#fff;font-size:15px;padding:0}
+#yes{background:#118a62}#no,#end{background:var(--red)}#talk{background:#3c56d8}
+form{display:flex;gap:8px;width:100%}form input{color:var(--ink)}form button{white-space:nowrap;color:var(--ink)}
+select{width:auto;background:#2a3060;color:#fff;border-color:#4a529a}small{color:#aab1d6;font-size:14px}[hidden]{display:none!important}
+</style></head><body class="ringing"><main>
+<div class="face" aria-hidden="true">D</div><h1>Dellivery</h1><div id="state" role="status">Incoming call</div>
+<select id="lang" aria-label="Language you will speak"><option value="en">I speak English</option><option value="hi">मैं हिंदी बोलता/बोलती हूँ</option><option value="ta">நான் தமிழ் பேசுகிறேன்</option></select>
+<div id="lines" aria-live="polite"></div>
+<form id="typed" hidden><input id="text" autocomplete="off" maxlength="500" aria-label="Type what you would say" placeholder="Or type what you would say"><button>Say it</button></form>
+<div class="keys" id="ring"><button id="no">Decline</button><button id="yes">Answer</button></div>
+<div class="keys" id="live" hidden><button id="talk">Speak</button><button id="end">Hang up</button></div>
+<small id="hint">Demo call. No phone network is used, your browser speaks and listens.</small>
+</main><script>
+const token=location.pathname.split('/').pop(),$=id=>document.getElementById(id),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const VOICE={en:'en-IN',hinglish:'hi-IN',hi:'hi-IN',ta:'ta-IN'};let over=false,rec=null,quiet=0,busy=false;
+const line=(w,t)=>{const p=document.createElement('p');p.className=w;p.textContent=t;$('lines').append(p);$('lines').scrollTop=1e9};
+async function post(step,text=''){const r=await fetch(`/api/call/${token}/${step}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});const d=await r.json();if(!r.ok)throw typeof d.detail=='string'?d.detail:d.error||'The line dropped';return d}
+function voiceFor(l){const v=speechSynthesis.getVoices(),want=VOICE[l];return v.find(x=>x.lang.replace('_','-')==want)||v.find(x=>x.lang.startsWith(want.slice(0,2)))}
+function speak(t,l){return new Promise(done=>{line('them',t);if(!window.speechSynthesis)return setTimeout(done,600);const u=new SpeechSynthesisUtterance(t),v=voiceFor(l);if(l=='hinglish'&&v)u.lang='hi-IN';else u.lang=VOICE[l];if(v)u.voice=v;else if(l!='en')$('hint').textContent='This device has no voice for this language, so please read the text above.';
+u.rate=.98;let ok=false;const fin=()=>{if(!ok){ok=true;done()}};u.onend=u.onerror=fin;setTimeout(fin,1500+t.length*110);speechSynthesis.cancel();speechSynthesis.speak(u)})}
+function listen(){if(over)return;if(!SR){$('state').textContent='This browser cannot listen. Type your answer.';$('text').focus();return}
+rec?.abort();rec=new SR();rec.lang=VOICE[$('lang').value];rec.interimResults=false;rec.maxAlternatives=1;let heard=false;
+rec.onstart=()=>{document.body.className='listening';$('state').textContent='Listening. Speak now.'};
+rec.onresult=e=>{heard=true;say(e.results[0][0].transcript)};
+rec.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){heard=true;$('state').textContent='The microphone is blocked. Type your answer.'}};
+rec.onend=()=>{document.body.className='';if(!heard&&!over&&!busy){$('state').textContent='I did not hear you. Press Speak, or type.';if(++quiet==1)listen()}};
+try{rec.start()}catch{}}
+async function say(t){if(busy||over||!t.trim())return;busy=true;quiet=0;rec?.abort();document.body.className='';line('me',t);$('state').textContent='One moment';
+try{const d=await post('say',t);if(['en','hi','ta'].includes(d.lang))$('lang').value=d.lang;$('state').textContent='Dellivery is speaking';if(d.speak)await speak(d.speak,d.lang);busy=false;d.end?finish('Call ended. Everything is also in your chat.'):listen()}catch(e){busy=false;$('state').textContent=typeof e=='string'?e:'The line dropped. Please say it again.'}}
+async function finish(m){if(over)return;over=true;rec?.abort();document.body.className='';$('live').hidden=$('typed').hidden=true;$('state').textContent=m;try{await post('end')}catch{}
+const a=document.createElement('a');a.href='/c/'+token;a.textContent='Open the chat';a.style.color='#b9c6ff';$('state').append(document.createElement('br'),a)}
+$('yes').onclick=async()=>{$('ring').hidden=true;$('live').hidden=$('typed').hidden=false;document.body.className='';$('state').textContent='Connecting';busy=true;try{const d=await post('answer');if(['en','hi','ta'].includes(d.lang))$('lang').value=d.lang;await speak(d.speak,d.lang);busy=false;d.end?finish('Please type your address in the chat.'):listen()}catch(e){busy=false;$('state').textContent=typeof e=='string'?e:'Could not connect. Please try again.';$('ring').hidden=false;$('live').hidden=$('typed').hidden=true}};
+$('no').onclick=()=>{$('ring').hidden=true;finish('Call declined.')};$('end').onclick=()=>{window.speechSynthesis?.cancel();finish('Call ended.')};$('talk').onclick=()=>{speechSynthesis?.cancel();listen()};
+$('typed').onsubmit=e=>{e.preventDefault();const t=$('text').value;$('text').value='';say(t)};window.speechSynthesis?.getVoices();
+</script></body></html>

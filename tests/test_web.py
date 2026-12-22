@@ -21,6 +21,7 @@ def tms(monkeypatch):
     monkeypatch.setattr(TmsClient, "__init__", init)
     monkeypatch.setattr(dates, "now_ist", lambda: NOW)
     monkeypatch.setattr(config, "TMS_API_KEY", "main-key")
+    monkeypatch.setattr(config, "SIMULATED_SHARE", 0.0)
     return fake
 
 
@@ -205,3 +206,105 @@ def test_metrics_and_phone_mask(desk, tms, chat):
     assert "9167021521" not in desk.get(f"/api/ops/conversations/{cid}").text
     assert desk.get("/api/ops/conversations?show=rescued&reason=CUSTOMER_NOT_REACHABLE&q=A1").json()[0]["awb"] == "A1"
     assert desk.get("/api/ops/conversations?show=returned").json() == []
+
+
+# -- voice call --------------------------------------------------------------
+def silent(desk, cid):
+    for _ in range(2):
+        desk.post(f"/api/ops/conversations/{cid}/remind")
+
+
+def test_call_books_through_the_same_agent(desk, tms, chat):
+    cid, token = chat
+    silent(desk, cid)
+    assert db.one("select stage from conversations")["stage"] == "human"
+    assert desk.post(f"/api/ops/conversations/{cid}/call").json()["url"] == f"/call/{token}"
+    said = desk.post(f"/api/call/{token}/answer", json={"text": ""}).json()
+    assert "automated call" in said["speak"] and not said["end"]
+    desk.post(f"/api/call/{token}/say", json={"text": "tomorrow evening"})
+    last = desk.post(f"/api/call/{token}/say", json={"text": "yes"}).json()
+    assert last["end"] and "₹" not in last["speak"]
+    assert desk.post(f"/api/call/{token}/end", json={"text": ""}).status_code == 200
+    assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == 1 and db.one("select stage from conversations")["stage"] == "resolved"
+
+
+def test_declined_call_goes_back_to_the_desk(desk, tms, chat):
+    cid, token = chat
+    silent(desk, cid)
+    desk.post(f"/api/ops/conversations/{cid}/call")
+    desk.post(f"/api/call/{token}/end", json={"text": ""})
+    c = db.one("select stage, attention from conversations")
+    assert c["stage"] == "human" and "call" in c["attention"]
+
+
+def test_no_call_after_stop_or_at_night(desk, tms, chat, monkeypatch):
+    cid, token = chat
+    monkeypatch.setattr(dates, "now_ist", lambda: NOW.replace(hour=22))
+    assert desk.post(f"/api/ops/conversations/{cid}/call").status_code == 409
+    monkeypatch.setattr(dates, "now_ist", lambda: NOW)
+    desk.post(f"/api/chat/{token}", json={"text": "STOP"})
+    assert desk.post(f"/api/ops/conversations/{cid}/call").status_code == 409
+
+
+def test_an_address_is_never_asked_by_voice(desk, tms):
+    tms.add("A9", reason="ADDRESS_ISSUE")
+    tick()
+    c = db.one("select id, token from conversations")
+    silent(desk, c["id"])
+    desk.post(f"/api/ops/conversations/{c['id']}/call")
+    said = desk.post(f"/api/call/{c['token']}/answer", json={"text": ""}).json()
+    assert said["end"] and "type it" in said["speak"]
+    desk.post(f"/api/call/{c['token']}/end", json={"text": ""})
+    assert db.one("select stage from conversations")["stage"] == "open"     # waiting for the typed address
+
+
+# -- reminders and STOP --------------------------------------------------------
+def test_stop_on_one_order_also_stops_reminders_on_the_other(web, tms):
+    tms.add("A1", phone="9000000001")
+    tms.add("A2", phone="9000000001")
+    tick()
+    rows = db.all_("select id, token, awb from conversations order by awb")
+    web.post(f"/api/chat/{rows[0]['token']}", json={"text": "STOP"})
+    before = db.one("select count(*) n from messages where conversation_id=%s", rows[1]["id"])["n"]
+    jobs.send_reminders(dates.now_ist() + timedelta(days=3650))
+    assert db.one("select count(*) n from messages where conversation_id=%s", rows[1]["id"])["n"] == before
+    assert db.one("select stage from conversations where id=%s", rows[1]["id"])["stage"] == "opted_out"
+
+
+def test_no_reminders_at_night(web, tms, monkeypatch):
+    tms.add("A1")
+    tick()
+    db.run("update conversations set updated_at = now() - interval '3650 days'")
+    monkeypatch.setattr(dates, "now_ist", lambda: NOW.replace(hour=23))
+    assert tick()["reminders"] == 0
+
+
+def test_simulated_customers_are_labelled_and_never_on_a_real_key(web, tms, monkeypatch):
+    for i in range(8):
+        tms.add(f"B{i}", phone=f"90000{i:05}")
+    tick()
+    assert db.one("select count(*) n from conversations where source='simulated'")["n"] == 0
+    monkeypatch.setattr(config, "SIMULATED_SHARE", 1.0)
+    for _ in range(8):
+        tick()
+        db.run("update simulations set next_at = now() - interval '1 minute'")
+        tms.calls.clear()
+    m = db.one("select count(*) n, count(rescued_at) r, count(*) filter (where source='simulated') s from conversations")
+    assert m["n"] == m["s"] == 8 and m["r"] >= 3
+
+
+def test_a_real_tms_key_switches_the_simulation_off():
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, "-c", "from app import config; print(config.SIMULATED_SHARE)"], capture_output=True, text=True,
+                         env={"TMS_API_KEY": "real", "SIMULATED_SHARE": "0.9", "PATH": ""})
+    assert out.stdout.strip() == "0.0"
+
+
+def test_a_late_reply_is_answered_even_after_the_case_went_to_the_desk(desk, tms, chat):
+    cid, token = chat
+    silent(desk, cid)
+    desk.post(f"/api/chat/{token}", json={"text": "sorry, was travelling. tomorrow evening"})
+    desk.post(f"/api/chat/{token}", json={"text": "yes"})
+    assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == 1
+    assert db.one("select attention from conversations")["attention"] is None

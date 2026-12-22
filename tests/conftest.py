@@ -18,4 +18,4 @@ def database():
 
 @pytest.fixture(autouse=True)
 def clean():
-    db.run("truncate conversations, messages, events, writes, opt_outs, tms_calls, ndrs, tenants, llm_calls, brands, settings cascade")
+    db.run("truncate conversations, messages, events, writes, opt_outs, tms_calls, ndrs, tenants, llm_calls, brands, settings, simulations cascade")

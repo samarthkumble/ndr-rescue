@@ -8,11 +8,15 @@ from datetime import timedelta
 
 from psycopg.types.json import Jsonb
 
-from . import agent, config, dates, db, ingest
+from . import agent, config, dates, db, ingest, simulate
 from .replies import say
 from .tms import TmsClient, TmsRejected, TmsUnavailable
 
 CONTACT_FROM, CONTACT_UNTIL = 8, 21                         # we do not message people at night (IST)
+
+
+def awake(now=None):
+    return CONTACT_FROM <= (now or dates.now_ist()).hour < CONTACT_UNTIL
 
 
 def tick(budget_s=45, contact_limit=None):
@@ -20,13 +24,16 @@ def tick(budget_s=45, contact_limit=None):
     tenant = ingest.main_tenant()
     key = db.one("select api_key from tenants where id=%s", tenant)["api_key"]
     client = TmsClient(key, background=True, deadline_s=20)
-    out = {"writes": finish_writes(stop_at), "reminders": send_reminders()}
+    out = {"writes": finish_writes(stop_at), "reminders": send_reminders() if awake() else 0}
     try:
         # Customers first: reading the feed can wait, the 30-minute promise cannot.
         limit = contact_limit or config.CONTACTS_PER_TICK
         out["contacted"] = contact_new(tenant, client, stop_at, limit)
         out["new_ndrs"] = sync(tenant, client, stop_at)
         out["contacted"] += contact_new(tenant, client, stop_at, limit - out["contacted"])
+        if config.SIMULATED_SHARE:
+            simulate.assign()
+            out["simulated_messages"] = simulate.speak(stop_at, client)
     except TmsUnavailable as e:
         out["tms"] = str(e)
     out["cleaned"] = forget_test_keys()
@@ -78,6 +85,10 @@ def send_reminders(now=None):
 
 
 def remind(t):
+    if agent.is_opted_out(t.c["tenant_id"], t.ndr, t.c["source"]):     # they said STOP on another order meanwhile
+        t.set(stage="opted_out", outcome="opt_out")
+        t.event("not_contacted", "Customer opted out on another order", "system")
+        return agent.save(t)
     if t.c["reminders_sent"] == 0:
         last = db.one("select text from messages where conversation_id=%s and sender='agent' order by id desc limit 1", t.c["id"])
         t.replies = [say("reminder", t.c["lang"], **t.facts())]
@@ -110,9 +121,9 @@ def sync(tenant, client, stop_at):
 
 def contact_new(tenant, client, stop_at, limit, now=None):
     now, n = now or dates.now_ist(), 0
-    today = db.one("select count(*) n from conversations where source='live' and contacted_at >= %s", now.replace(hour=0, minute=0, second=0, microsecond=0))["n"]
+    today = db.one("select count(*) n from conversations where source<>'eval' and contacted_at >= %s", now.replace(hour=0, minute=0, second=0, microsecond=0))["n"]
     limit = min(limit, config.CONTACTS_PER_DAY - today)
-    if not CONTACT_FROM <= now.hour < CONTACT_UNTIL or limit <= 0:
+    if not awake(now) or limit <= 0:
         return 0
     rows = db.all_("""select * from ndrs n where tenant_id=%s and attempted_at > %s and not exists
                       (select 1 from conversations c where c.tenant_id=n.tenant_id and c.ndr_id=n.ndr_id and c.source <> 'eval')

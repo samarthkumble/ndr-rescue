@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import agent, config, dates, db, ingest, jobs, ops
+from . import agent, config, dates, db, ingest, jobs, ops, voice
 from .tms import TmsClient, TmsRejected, TmsUnavailable, tenant_id
 
 app = FastAPI(title="Dellivery NDR Rescue", docs_url="/docs", redoc_url=None)
@@ -39,6 +39,11 @@ def ops_page():
 @app.get("/c/{token}")
 def chat_page(token: str):
     return FileResponse(STATIC / "chat.html")
+
+
+@app.get("/call/{token}")
+def call_page(token: str):
+    return FileResponse(STATIC / "call.html")
 
 
 @app.get("/static/{name}")
@@ -131,6 +136,25 @@ def chat_write(token: str, b: Text):
         raise HTTPException(429, "Too many messages, please try later")
     handle_patiently(c["id"], b.text)
     return {"ok": True}
+
+
+@app.post("/api/call/{token}/{step}")
+def call(token: str, step: str, b: Text):
+    """The phone page: pick up, say something, hang up."""
+    c = by_token(token)
+    if c["stage"] not in agent.LIVE_STAGES and step != "end":
+        raise HTTPException(409, "This call is over")
+    if step == "say":
+        for _ in range(200):
+            try:
+                return voice.answer(c["id"], b.text)
+            except agent.Busy:
+                time.sleep(0.5)
+        raise HTTPException(409, "Still handling the last thing you said")
+    if step not in ("answer", "end"):
+        raise HTTPException(404)
+    t = ops.leased(c["id"])
+    return voice.opening(t) if step == "answer" else voice.hang_up(t) or {"end": True}
 
 
 # --------------------------------------------------------------------------

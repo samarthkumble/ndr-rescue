@@ -365,6 +365,24 @@ T = {
         "hi": "धन्यवाद। सब हो गया है।",
         "ta": "நன்றி. எல்லாம் முடிந்தது.",
     },
+    "call_hello": {
+        "en": "Hello {name}, this is an automated call from Dellivery about your {brand} order.",
+        "hinglish": "Namaste {name}, ye Dellivery ki taraf se aapke {brand} order ke baare mein automatic call hai.",
+        "hi": "नमस्ते {name}, यह Dellivery की ओर से आपके {brand} ऑर्डर के बारे में स्वचालित कॉल है।",
+        "ta": "வணக்கம் {name}, இது உங்கள் {brand} ஆர்டர் பற்றி Dellivery-இன் தானியங்கி அழைப்பு.",
+    },
+    "call_address": {                                      # an address is typed, not spoken: speech goes to a third party
+        "en": "For the address, please type it in the chat we just sent you, so there is no mistake. Thank you.",
+        "hinglish": "Address ke liye, please humare chat message ka jawab likh kar dein, taaki galti na ho. Dhanyavaad.",
+        "hi": "पते के लिए, कृपया हमारे चैट संदेश का जवाब लिखकर दें, ताकि गलती न हो। धन्यवाद।",
+        "ta": "முகவரியை, தவறு வராமல் இருக்க, நாங்கள் அனுப்பிய அரட்டையில் எழுதுங்கள். நன்றி.",
+    },
+    "call_link": {
+        "en": "We have sent the payment link to your chat.",
+        "hinglish": "Payment link humne aapke chat par bhej diya hai.",
+        "hi": "भुगतान का लिंक हमने आपकी चैट पर भेज दिया है।",
+        "ta": "பணம் செலுத்தும் இணைப்பை உங்கள் அரட்டைக்கு அனுப்பியுள்ளோம்.",
+    },
     "reminder": {
         "en": "A quick reminder about your {brand} order. If we don't hear from you, our team will take a look.",
         "hinglish": "Aapke {brand} order ke baare mein ek reminder. Jawab nahi mila to hamari team dekhegi.",

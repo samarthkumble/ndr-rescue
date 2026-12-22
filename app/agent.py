@@ -159,6 +159,8 @@ def on_message(t: Turn, text: str) -> list[str]:
     if c["stage"] == "opted_out":                          # legal: nothing more, ever
         return []
 
+    if c["stage"] == "human" and not c["human_by"] and c["outcome"] == "no_reply":
+        t.set(stage="open", outcome=None, attention=None)   # late, but they answered: no person has started yet
     u = nlu.understand(text, t.now.date(), c["asked"])
     if nlu.needs_ai(u) and c["stage"] != "human":
         u = llm.refine(u, c, t.now.date())

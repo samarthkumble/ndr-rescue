@@ -13,6 +13,9 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").replace("[YOUR-PASSWORD]", quote(os
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
+# Pretend customers answer only on our own sandbox account, never on a real TMS key.
+SIMULATED_SHARE = 0.0 if TMS_API_KEY else float(os.getenv("SIMULATED_SHARE", "0.6"))
+
 EVAL_HOOKS = os.getenv("EVAL_HOOKS", "0") == "1"    # test hooks are off unless this is set
 OPS_PASSCODE = os.getenv("OPS_PASSCODE", "ops-demo")
 
@@ -25,7 +28,7 @@ TMS_TIMEOUT_S = float(os.getenv("TMS_TIMEOUT_S", "8"))
 TMS_DEADLINE_S = float(os.getenv("TMS_DEADLINE_S", "100"))
 
 CONTACTS_PER_TICK = int(os.getenv("CONTACTS_PER_TICK", "8"))
-CONTACTS_PER_DAY = int(os.getenv("CONTACTS_PER_DAY", "60"))   # pilot cap: start small, raise it when the numbers are good
+CONTACTS_PER_DAY = int(os.getenv("CONTACTS_PER_DAY", "40"))   # pilot cap: start small, raise it when the numbers are good
 DEFAULT_REMINDER_MINUTES = 120
 MAX_DAYS_AHEAD = 3
 
