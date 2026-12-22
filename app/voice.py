@@ -41,6 +41,8 @@ def answer(conv_id, text, via="typed"):
     c = db.one("select stage, asked, lang from conversations where id=%s", conv_id)
     if c["asked"] in ADDRESS_QUESTIONS and c["stage"] in agent.LIVE_STAGES:
         return {"speak": say("call_address", c["lang"]), "lang": c["lang"], "end": True}
+    if c["asked"] == "confirm" and c["stage"] == "confirming":
+        replies = [*replies, say("call_confirm", c["lang"])]
     return {"speak": speakable(" ".join(replies), c["lang"]), "lang": c["lang"], "end": c["stage"] not in agent.LIVE_STAGES, "asked": c["asked"]}
 
 

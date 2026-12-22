@@ -221,8 +221,9 @@ def test_call_books_through_the_same_agent(desk, tms, chat):
     assert desk.post(f"/api/ops/conversations/{cid}/call").json()["url"] == f"/call/{token}"
     said = desk.post(f"/api/call/{token}/answer", json={"text": ""}).json()
     assert "automated call" in said["speak"] and not said["end"]
-    desk.post(f"/api/call/{token}/say", json={"text": "tomorrow evening"})
-    last = desk.post(f"/api/call/{token}/say", json={"text": "yes"}).json()
+    assert "yes, correct" in desk.post(f"/api/call/{token}/say", json={"text": "tomorrow evening"}).json()["speak"]
+    assert db.one("select count(*) n from messages where text like '%%yes, correct%%'")["n"] == 0        # spoken only, not in the chat
+    last = desk.post(f"/api/call/{token}/say", json={"text": "yes it is correct", "via": "spoken"}).json()
     assert last["end"] and "₹" not in last["speak"]
     assert desk.post(f"/api/call/{token}/end", json={"text": ""}).status_code == 200
     assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == 1 and db.one("select stage from conversations")["stage"] == "resolved"
@@ -316,3 +317,13 @@ def test_a_pretend_customer_can_be_called_at_night(desk, tms, chat, monkeypatch)
     db.run("update conversations set source='simulated'")
     monkeypatch.setattr(dates, "now_ist", lambda: NOW.replace(hour=23))
     assert desk.post(f"/api/ops/conversations/{cid}/call").status_code == 200
+
+
+@pytest.mark.parametrize("lang,words,books", [("en", "yes, correct", 1), ("en", "no, change it", 0), ("hi", "हां सही है", 1), ("hi", "नहीं बदलना है", 0), ("hinglish", "haan sahi hai", 1),
+                                              ("hinglish", "nahi badalna hai", 0), ("ta", "ஆமா சரி", 1), ("ta", "இல்லை மாத்தணும்", 0), ("ta", "இல்லை மாற்றணும்", 0)])
+def test_the_words_we_ask_for_on_the_phone_work(desk, tms, chat, lang, words, books):
+    cid, token = chat
+    desk.post(f"/api/ops/conversations/{cid}/call")
+    desk.post(f"/api/call/{token}/say", json={"text": "tomorrow evening", "via": "spoken"})
+    desk.post(f"/api/call/{token}/say", json={"text": words, "via": "spoken"})
+    assert len(tms.events("A1", "REATTEMPT_SCHEDULED")) == books

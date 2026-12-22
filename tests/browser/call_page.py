@@ -24,6 +24,8 @@ CASES = {
     "no Hindi voice on the device": ("hi", "en", "ok", "ok"),
     "voices load late": ("en", "late en", "ok", "ok"),
     "short words never become final": ("en", "en", "ok", "interim"),
+    "a lone yes is lost, a longer one is heard": ("en", "en", "ok", "short_lost"),
+    "a lone haan is lost, a longer one is heard": ("hi", "en hi", "ok", "short_lost"),
     "nothing heard twice, then heard": ("en", "en", "ok", "deaf_twice"),
     "nothing is ever heard": ("en", "en", "ok", "deaf"),
     "browser without a speech service": ("en", "en", "ok", "network"),
@@ -36,15 +38,18 @@ if(tts=='none')Object.defineProperty(window,'speechSynthesis',{value:undefined,c
 window.SpeechSynthesisUtterance=function(t){this.text=t};Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speaking:false,pending:false,getVoices:()=>ready?list:[],resume(){},cancel(){lastCancel=performance.now()},
 speak(u){if(tts=='silent'||(tts=='drop_after_cancel'&&lastCancel&&performance.now()-lastCancel<50)){T.silent++;return}setTimeout(()=>u.onstart?.(),30);setTimeout(()=>{T.spoken.push(u.text);if(tts!='no_end')u.onend?.()},250)}}})}
 if(mic=='none'){window.SpeechRecognition=window.webkitSpeechRecognition=undefined;return}
-window.SpeechRecognition=window.webkitSpeechRecognition=function(){let dead=false;this.abort=()=>{if(!dead){dead=true;setTimeout(()=>this.onend?.(),5)}};this.start=()=>{tries++;const end=(e)=>{if(dead)return;dead=true;if(e)this.onerror?.({error:e});this.onend?.()};
+window.SpeechRecognition=window.webkitSpeechRecognition=function(){let dead=false;this.abort=()=>{if(!dead){dead=true;setTimeout(()=>this.onend?.(),5)}};this.stop=()=>{};this.start=()=>{tries++;const end=(e)=>{if(dead)return;dead=true;if(e)this.onerror?.({error:e});this.onend?.()};
 if(mic=='network')return setTimeout(()=>end('network'),40);if(mic=='denied')return setTimeout(()=>end('not-allowed'),40);setTimeout(()=>this.onstart?.(),20);
 if(mic=='deaf'||(mic=='deaf_twice'&&tries<3))return setTimeout(()=>end('no-speech'),200);
+if(mic=='short_lost'&&turn==1){turn++;setTimeout(()=>this.onspeechend?.(),200);this.stop=()=>end();return}
+if(mic=='short_lost'&&turn==2)words[2]=words[1]+{'yes':' its correct','हाँ':' सही है'}[words[1]];
 setTimeout(()=>{if(dead)return;const r=[{transcript:words[turn]||words[1]}];r.isFinal=mic!='interim';turn++;this.onresult?.({results:[r]});if(mic!='interim')setTimeout(()=>end(),20);else setTimeout(()=>end(),4000)},300)}}}"""
 
 
 async def call(browser, name, lang, voices, tts, mic):
     page_errors = []
     ctx = await browser.new_context(viewport={"width": 390, "height": 780})
+    ctx.set_default_timeout(120_000)
     await ctx.request.post(BASE + "/api/ops/login", data={"passcode": "ops-demo"})
     for _ in range(3):
         made = await ctx.request.post(BASE + "/api/ops/demo/ndr", data={"reason_code": "CUSTOMER_NOT_REACHABLE", "language": lang, "customer_name": "Robot"})

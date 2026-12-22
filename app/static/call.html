@@ -45,23 +45,29 @@ function play(t,voice,lang){return new Promise(async done=>{      // resolves to
   u.onstart=()=>began=true;u.onend=()=>fin(began);u.onerror=e=>fin(['interrupted','canceled'].includes(e.error)&&began);
   if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();await wait(120)}   // Chrome drops a line spoken right after cancel()
   speechSynthesis.resume();speechSynthesis.speak(u);window.lastLine=u;                               // keep it, or Chrome may forget onend
-  setTimeout(()=>{if(!began){fin(false);speechSynthesis.cancel()}},3000);setTimeout(()=>fin(began),2000+t.length*90)})}
+  setTimeout(()=>{if(!began){fin(false);speechSynthesis.cancel()}},3000);setTimeout(()=>{if(!ok){fin(began);speechSynthesis.cancel()}},2000+t.length*90)})}
 async function speak(t,l){line('them',t);if(!t)return;state('Dellivery is speaking');
   if(window.speechSynthesis&&!mute[l]){const v=await voiceFor(l);if(v&&(await play(t,v,VOICE[l])||over))return;
     if(v&&await play(t,(await voices()).find(x=>x.localService&&x!=v&&x.lang.slice(0,2)==v.lang.slice(0,2)),VOICE[l]))return;mute[l]=true}
   $('hint').textContent='No sound: this browser has no working voice for this language. Please read the text above.';await wait(Math.min(6000,1200+t.length*35))}
 
 // ---- listening
+const HINT={confirm:{en:'I heard you, but not the words. Please say: yes, correct. Or: no, change it.',hinglish:'Awaaz aayi, par shabd nahi. Boliye: haan, sahi hai. Ya: nahi, badalna hai.',hi:'आवाज़ आई, पर शब्द नहीं। बोलिए: हाँ, सही है। या: नहीं, बदलना है।',ta:'சத்தம் கேட்டது, வார்த்தை புரியவில்லை. ஆமா, சரி என்று சொல்லுங்கள். அல்லது இல்லை, மாற்றணும்.'},
+any:{en:'Sorry, I could not hear that. Please say the day and the time once more.',hinglish:'Sorry, sunai nahi diya. Din aur time ek baar phir boliye.',hi:'माफ़ कीजिए, सुनाई नहीं दिया। दिन और समय एक बार फिर बोलिए।',ta:'மன்னிக்கவும், கேட்கவில்லை. நாளும் நேரமும் மீண்டும் சொல்லுங்கள்.'}};
+let ear=null;
+function beep(){try{ear=ear||new AudioContext();const o=ear.createOscillator(),g=ear.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g).connect(ear.destination);o.start();o.stop(ear.currentTime+.12)}catch{}}
+async function askAgain(){busy=true;state('Dellivery is speaking');await speak((HINT[asked]||HINT.any)[talk]||HINT.any.en,talk);busy=false;listen()}
 function listen(){if(over||busy)return;quick();if(deaf){state('This browser cannot hear you. Tap an answer or type it. Chrome can listen.');return}
-  rec?.abort();const r=rec=new SR();r.lang=VOICE[$('lang').value];r.interimResults=true;r.maxAlternatives=1;let best='',sent=false,err='';
-  const send=()=>{if(!sent&&best.trim()&&r==rec){sent=true;say(best,'spoken')}};let settle;
-  r.onstart=()=>{document.body.className='listening';state('Listening. Speak now.')};
-  r.onresult=e=>{best=[...e.results].map(x=>x[0].transcript).join(' ');clearTimeout(settle);if(e.results[e.results.length-1].isFinal)send();else settle=setTimeout(send,1800)};   // a short "yes" often never becomes final
+  rec?.abort();window.speechSynthesis?.cancel();const r=rec=new SR();r.lang=VOICE[$('lang').value];r.continuous=true;r.interimResults=true;r.maxAlternatives=1;let best='',sent=false,err='',settle;
+  const send=()=>{if(!sent&&best.trim()&&r==rec){sent=true;say(best,'spoken')}};
+  r.onstart=()=>{beep();document.body.className='listening';state('Listening. Speak after the beep.')};
+  r.onresult=e=>{best=[...e.results].map(x=>x[0].transcript).join(' ').trim();clearTimeout(settle);settle=setTimeout(send,e.results[e.results.length-1].isFinal?250:1500)};   // a short answer often never becomes final
   r.onerror=e=>err=e.error;
-  r.onend=()=>{if(r!=rec)return;document.body.className='';send();if(sent||over||busy)return;
+  r.onend=()=>{clearTimeout(settle);if(r!=rec)return;document.body.className='';send();if(sent||over||busy)return;
     if(['network','service-not-allowed','language-not-supported','audio-capture'].includes(err)){deaf=true;return listen()}
     if(err=='not-allowed'){state('The microphone is blocked. Tap an answer or type it.');return}
-    if(++misses<3)return setTimeout(listen,250);state('I did not hear you. Press Speak, tap an answer, or type.')};
+    if(++misses<3)return askAgain();state('I did not hear you. Press Speak, tap an answer, or type.')};      // silence is never taken as a yes
+  r.onspeechend=()=>setTimeout(()=>{if(r==rec&&!best&&!sent)r.stop()},1500);                                  // a sound without words: do not wait in silence
   try{r.start()}catch{}}
 function quick(){const q=$('quick'),set=QUICK[asked]||(asked=='start'||asked=='pay_or_day'?QUICK.day:null);q.replaceChildren();q.hidden=!set;if(set)for(const t of set[talk]||set.en){const b=document.createElement('button');b.textContent=t;b.onclick=()=>say(t,'button');q.append(b)}}
 function take(d){talk=d.lang;asked=d.asked;$('lang').value=d.lang=='hinglish'?'hi':d.lang}
@@ -70,7 +76,7 @@ async function say(t,via='typed'){if(busy||over||!t.trim())return;busy=true;miss
   try{const d=await post('say',t,via);take(d);await speak(d.speak,d.lang);busy=false;d.end?finish('Call ended. Everything is also in your chat.'):listen()}catch(e){busy=false;state(typeof e=='string'?e:'The line dropped. Please say it again.');quick()}}
 async function finish(m){if(over)return;over=true;rec?.abort();document.body.className='';$('live').hidden=$('typed').hidden=$('quick').hidden=true;state(m);try{await post('end')}catch{}
   const a=document.createElement('a');a.href='/c/'+token;a.textContent='Open the chat';a.style.color='#b9c6ff';$('state').append(document.createElement('br'),a)}
-$('yes').onclick=async()=>{$('ring').hidden=true;$('live').hidden=$('typed').hidden=false;document.body.className='';state('Connecting');busy=true;
+$('yes').onclick=async()=>{try{ear=new AudioContext()}catch{}$('ring').hidden=true;$('live').hidden=$('typed').hidden=false;document.body.className='';state('Connecting');busy=true;
   try{const d=await post('answer');take(d);await speak(d.speak,d.lang);busy=false;d.end?finish('Please type your address in the chat.'):listen()}
   catch(e){busy=false;state(typeof e=='string'?e:'Could not connect. Please try again.');$('ring').hidden=false;$('live').hidden=$('typed').hidden=true}};
 $('no').onclick=()=>{$('ring').hidden=true;finish('Call declined.')};$('end').onclick=()=>{window.speechSynthesis?.cancel();finish('Call ended.')};

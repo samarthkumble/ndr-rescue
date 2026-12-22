@@ -395,6 +395,12 @@ T = {
         "hi": "पते के लिए, कृपया हमारे चैट संदेश का जवाब लिखकर दें, ताकि गलती न हो। धन्यवाद।",
         "ta": "முகவரியை, தவறு வராமல் இருக்க, நாங்கள் அனுப்பிய அரட்டையில் எழுதுங்கள். நன்றி.",
     },
+    "call_confirm": {                                      # speech recognition often misses a lone "yes", so ask for more words
+        "en": "Please say: yes, correct. Or say: no, change it.",
+        "hinglish": "Boliye: haan, sahi hai. Ya boliye: nahi, badalna hai.",
+        "hi": "बोलिए: हाँ, सही है। या बोलिए: नहीं, बदलना है।",
+        "ta": "ஆமா, சரி என்று சொல்லுங்கள். அல்லது இல்லை, மாற்றணும் என்று சொல்லுங்கள்.",
+    },
     "call_link": {
         "en": "We have sent the payment link to your chat.",
         "hinglish": "Payment link humne aapke chat par bhej diya hai.",
