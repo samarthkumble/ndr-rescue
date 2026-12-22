@@ -227,7 +227,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         if not t.replies:
             t.say("you_are_welcome")
         return t.replies
-    if not changed and not t.replies and not (u.yes or u.no or u.wants_it or u.cash or u.ask_when):
+    if not changed and not t.replies and not (u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
         t.say("unclear")
         c["plan"]["unclear"] = c["plan"].get("unclear", 0) + 1
         if c["plan"]["unclear"] >= 3:
@@ -257,7 +257,7 @@ def said_again(plan, u):
 
 def describe(u):
     """What we understood, without any personal detail."""
-    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "fake_attempt") if getattr(u, k)]
+    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "address_fine", "fake_attempt") if getattr(u, k)]
     if u.day:
         names.append(str(u.day))
     names += [x for x in (u.slot,) if x] + (["address"] if (u.line1 or u.landmark or u.pincode or u.bad_pincode) else [])
@@ -343,7 +343,7 @@ def advance(t: Turn, u=None):
     # 1. address: needed when the courier could not find it, unless the customer insists it is fine
     a = p.get("address")
     if a is None and reason(t.ndr) == "ADDRESS_ISSUE" and not p.get("address_ok") and c["stage"] not in ("needs_slot", "resolved") and not p.get("prepaid"):
-        if c["asked"] == "address" and u and (u.day or u.slot or u.yes):
+        if u and (u.address_fine or (c["asked"] == "address" and (u.day or u.slot or u.yes))):
             p["address_ok"] = True                         # they were asked and chose a time: do not nag
         else:
             return ask("ask_address", "address")

@@ -33,6 +33,7 @@ class Understanding:
     bad_pincode: str | None = None   # looks like a pincode but is not 6 digits
     line1: str | None = None
     landmark: str | None = None
+    address_fine: bool = False       # "the address is correct, he did not search properly"
     address_talk: bool = False       # the message is about an address: never goes to the AI
     human: bool = False
     wrong_number: bool = False
@@ -54,7 +55,7 @@ class Understanding:
     def understood(self):
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
-                    or self.doubt or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
+                    or self.doubt or self.address_fine or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
                     or self.wants_it or self.cash or self.no_cash or self.note)
 
 
@@ -131,7 +132,7 @@ NEVER = re.compile(
     r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(ki\w*|mangaya|mangwaya)|mangaya\s+(hi\s+)?(nahi+n?|nhi)"
     r"|not my order|mera order (nahi+n?|nhi)"
     r"|ऑर्डर\s*(ही\s*)?नहीं|नहीं\s*(किया|मंगाया|मंगवाया)|ऑर्डर नहीं"
-    r"|ஆர்டர்\s*(\S+\s*)?(செய்யவில்லை|செய்யலை|பண்ணல\S*|போடல\S*)|order pannala")
+    r"|ஆர்டர்\s*(\S+\s*)?(செய்யவில்லை|செய்யலை|பண்ணல\S*|பண்ண(வே)?\s*இல்ல\S*|போடல\S*)|order pannala")
 RETURN = re.compile(
     r"(do ?n[o']?t|do not|no longer|not)\s+(\w+\s+)?(want|need|interested)\b(?!\s+(a |any )?(discount|to pay|to talk|refund))"
     r"|(?<![a-z])cancel\w*|return it|return the|take it back|send it back|return kar\w*|return this|(?<!not )(?<!i )(?<!will )(?<![a-z])return(?!\w| (home|on|by|back|from))"
@@ -139,7 +140,8 @@ RETURN = re.compile(
     r"|wapa?s\s+(le|bhej|kar)\w*|mat\s+(lao|laana|bhejo)(?!\s+(message|msg))|refuse"
     r"|नहीं\s*चाहिए|नही\s*चाहिए|नहीं\s*लेना|रद्द|वापस\s*(ले|भेज|कर)|कैंसल|कैंसिल"
     r"|வேண்டாம்|ரத்து|திருப்பி\s*(அனுப்ப|எடுத்து)|vendam|vendaam")
-NOT_CANCEL = re.compile(r"(do ?n[o']?t|do not|never|not to)\s+(cancel|return)|(cancel|return|wapa?s)\s+(mat|na|nahi+n?)"
+NOT_CANCEL = re.compile(r"still (want|need) (it|this|my|the)|(did ?n[o']?t|never|not) (\w+ )?(refuse|reject)\w*|(mana|refuse) (nahi+n?|nhi)|मना नहीं|மறுக்க(வே)? ?(இல்ல|வில்லை)|"
+                        r"(do ?n[o']?t|do not|never|not to)\s+(cancel|return)|(cancel|return|wapa?s)\s+(mat|na|nahi+n?)"
                         r"|(रद्द|वापस|कैंसल|कैंसिल)\s*(मत|नहीं)|ரத்து\s*(செய்ய\s*)?(வேண்டாம்|செய்யாதீர்கள்)|திருப்பி\s*அனுப்ப\s*வேண்டாம்")
 ONLINE = rx("online", "upi", "g ?pay", "google pay", "phone ?pe", "paytm", "prepaid", "payment link", "pay link", "link bhej\\w*",
             "link do", "send\\w* (me )?(a |the )?(\\w+ )?link", "pay now", "net ?banking", "credit card", "debit card", "by card", "qr",
@@ -187,12 +189,20 @@ SLOT_WORDS = {
     "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dopah?a?r", "dupah?a?r", "lunch", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
     "evening": rx("evenin?g?s?", "eve?n?g?", "sha+m", "night", "tonight", "raat", "after office", "शाम", "रात", "மாலை\\S*", "சாயங்கால\\S*", "இரவு\\S*", "maalai\\w*", "sayangalam"),
 }
-TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|baje|बजे|மணி|o'?clock)|(?:after|before|around|by|at|se)\s+(\d{1,2})(?!\d|\s*(days|din|st|nd|rd|th|dec|jan))")
+TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|baje|बजे|மணி|o'?clock)|(?:after|before|around|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:days|din|st|nd|rd|th|dec|jan)\b)")
+
+
+BEFORE_NOON = re.compile(r"(before|by) (lunch|noon|12( ?pm| noon| o'?clock| baje)?)(?!\d)|(lunch|dopah?a?r|12 baje|12)\s+(se|ke) (pehle|pahle|phle)|(दोपहर|लंच|12 बजे) से पहले|(மதியத்து\S*|12 மணி\S*) முன்\S*")
+CLOCK_IN = {"morning": range(5, 12), "afternoon": range(12, 17), "evening": range(16, 24), }
 
 
 def find_slot(t):
+    t = BEFORE_NOON.sub(" morning ", t)
     hits = [s for s, p in SLOT_WORDS.items() if p.search(t)]
     if len(hits) == 1:
+        m = TIME.search(t)
+        if m and (h := int(m.group(1) or m.group(4))) <= 23 and not {h, h + 12} & set(CLOCK_IN[hits[0]]):
+            return None, hits + ["clock"]                  # "my flight lands at noon, so after 5": the two disagree
         return hits[0], hits
     if not hits and (m := TIME.search(t)):
         hour, half = int(m.group(1) or m.group(4)), m.group(3) or ""
@@ -266,6 +276,8 @@ LEAD = re.compile(
     r"|पता गलत (है|था)|(मकान|घर) (नंबर|का नंबर) (नहीं|छूट)\S*\s*(था|है|गया)?|முகவரி தவறு\S*|வீட்டு எண் (இல்லை|விடுபட்ட\S*))\s*[.,:;।-]*\s*", re.I)
 LEAD2 = re.compile(r"^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)|(the |my )?(full|new|correct|right) address( is|:)?"
                    r"|(sahi|naya|mera|pura|poora) (address|pata)( hai)?|address( is)?|pata|(सही|नया|पूरा|मेरा) पता( है)?|(சரியான|புதிய|முழு) முகவரி)\s*[:,-]*\s*", re.I)
+HOUSE_IS = re.compile(r"^\s*(the |my |our )?(house|flat|door|plot|home) (number|no\.?) is\s*:?\s*", re.I)
+ADDRESS_FINE = re.compile(r"(address|adress|pata)( \w+){0,2} (correct|right|fine|ok|okay|same|sahi|theek|thik)(?! (one|address|hai kya))|(correct|right|same|sahi|purana) (address|pata) (hi|hai|only)|पता( \S+)? (सही|ठीक)|முகவரி( \S+)? (சரி|அதே)")
 PIN_BIT = re.compile(r"[,.]?\s*(and\s+)?((the\s+)?(pin ?codes?|pin|zip)( is| hai|:)?|पिन ?कोड( है)?|பின் ?கோடு)?\s*[-:]?\s*(?<!\d)(\d{3}\s?\d{3}|\d{4,8})(?!\d)(\s*(hai|है))?", re.I)
 MARK_BEFORE = re.compile(r"(?:^|[,.]|\s)\s*(?:landmark|land mark|लैंडमार्क|near ?by|near|opposite|opp\.?|behind|beside|next to|close to|adjacent to)\s*(?:is|hai|to|:|-)?\s*([^,.;।]+)", re.I)
 MARK_AFTER = re.compile(r"(?:^|[,.;])\s*([^,.;।]+?)\s+(?:ke (?:paas|pass|saamne|samne|piche|peeche|bagal(?: mein)?)|के (?:पास|सामने|पीछे|बगल में)|அருகில்|அருகே|எதிரில்|பக்கத்தில்|பின்னால்)(?=[\s,.;।]|$)", re.I)
@@ -302,6 +314,7 @@ def parse_address(raw, expecting=None):
     for _ in range(2):
         t = LEAD.sub("", t, count=1)
         t = LEAD2.sub("", t, count=1)
+    t = HOUSE_IS.sub("", t)
     t = PHONE.sub(" ", t)
     t = re.sub(r"[,.]?\s*(call|phone|mobile|contact|mob|ph)( me)?( on| at| no\.?| number)?\s*[:.-]?\s*(?=$|[,.])", " ", t, flags=re.I)
     if pin or bad:
@@ -372,7 +385,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     pin, bad = find_pincode(raw)
     u.address_talk = bool(ADDRESS_WORDS.search(t) or pin or bad) or about_address
     dt = drop_refused_day(t)
-    if u.address_talk:
+    u.address_fine = bool(ADDRESS_FINE.search(t)) and not re.search(r"wrong|galat|incorrect|not (correct|right)|गलत|தவறு|\d{2,}", t)
+    if u.address_talk and not u.address_fine:
         line, mark, u.pincode, u.bad_pincode = parse_address(raw, asked)
         dt = re.sub(r"\d{4,}", " ", dt)
         talks_house = bool(line and re.search(r"\d", line)) or asked in ("address", "house")

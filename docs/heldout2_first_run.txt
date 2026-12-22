@@ -1,0 +1,47 @@
+✗ U00 en reattempt: visit should be ('2026-12-23', 'morning'), is {'date': '2026-12-23', 'slot': 'afternoon'}
+    customer: I was in a meeting, phone on silent. Tomorrow I'm working from home so come before lunch
+    agent: Please check: delivery on Wed 23 Dec, afternoon. Is this correct?
+    customer: yes that's right
+    agent: Done. Delivery is booked for Wed 23 Dec, afternoon.
+Please keep ₹1049 in cash ready.
+
+✗ U01 en reattempt: visit should be ('2026-12-24', 'evening'), is {'date': '2026-12-24', 'slot': 'afternoon'}
+    customer: My flight lands thursday noon, so anytime after 5 that day
+    agent: Please check: delivery on Thu 24 Dec, afternoon. Is this correct?
+    customer: correct
+    agent: Done. Delivery is booked for Thu 24 Dec, afternoon.
+Please keep ₹1049 in cash ready.
+
+✗ U26 en address_update: line1 is 'The house number is 14/2, 3rd cross, Indiranagar'
+    customer: The house number is 14/2, 3rd cross, Indiranagar. Landmark is Corner House ice cream. 560038
+    agent: Please check: new address The house number is 14/2, 3rd cross, Indiranagar, near Corner House ice cream, Bengaluru 560038. Is this correct?
+    customer: yes
+    agent: Your address is updated.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+
+✗ U28 en reattempt: visit should be ('2026-12-23', 'afternoon'), is None
+    customer: address is correct only, your guy didnt search properly. come tomorrow afternoon
+    agent: What is your 6-digit pincode?
+    customer: yes
+    agent: What is your 6-digit pincode?
+
+✗ U31 hinglish address_update: pincode is 641083
+    customer: ghar number 22 hai, shivaji road
+    agent: Aapka 6 digit ka pincode kya hai?
+    customer: koi landmark nahi hai
+    agent: Aapka 6 digit ka pincode kya hai?
+    customer: 411005
+    agent: Sorry, hum 411005 par deliver nahi karte. Kya kisi aur pincode ka address hai?
+    customer: haan
+    agent: Aapka 6 digit ka pincode kya hai?
+
+✗ U49 hinglish reattempt: visit should be ('2026-12-25', 'morning'), is {'date': '2026-12-25', 'slot': 'afternoon'}
+    customer: bola tha na baad mein, friday ko 12 baje se pehle
+    agent: Please check karein: delivery Fri 25 Dec ko dopahar mein. Kya ye sahi hai?
+    customer: haan ji
+    agent: Ho gaya. Delivery Fri 25 Dec ko dopahar ke liye book hai.
+Please ₹1649 cash ready rakhein.
+
+44/50 = 88% correct in the TMS
+reply time: median 0.2 s, slowest 32.1 s over 158 replies
+AI: 7 calls, 0 failed, 1722 tokens in, 255 out
