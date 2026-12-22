@@ -91,6 +91,18 @@ T = {
         "hi": "किस दिन आएँ, और सुबह, दोपहर या शाम? हम {last} तक आ सकते हैं, रविवार छोड़कर।",
         "ta": "எந்த நாள் வரலாம், காலை, மதியம் அல்லது மாலை? {last} வரை வரலாம், ஞாயிறு தவிர.",
     },
+    "no_cash_now": {
+        "en": "No problem. You can pay ₹{amount} online, or keep cash ready for another day. The latest we can come is {last}. Which would you like?",
+        "hinglish": "Koi baat nahi. Aap ₹{amount} online de sakte hain, ya kisi aur din ke liye cash rakh sakte hain. Hum zyada se zyada {last} tak aa sakte hain. Kya karna chahenge?",
+        "hi": "कोई बात नहीं। आप ₹{amount} ऑनलाइन दे सकते हैं, या किसी और दिन के लिए नकद रख सकते हैं। हम ज़्यादा से ज़्यादा {last} तक आ सकते हैं। क्या करना चाहेंगे?",
+        "ta": "பரவாயில்லை. ₹{amount} ஆன்லைனில் செலுத்தலாம், அல்லது வேறு நாளுக்கு பணம் தயாராக வைக்கலாம். {last} வரை மட்டுமே வர முடியும். எது வேண்டும்?",
+    },
+    "wait_limit": {
+        "en": "Sorry, we can't hold it longer than {last}. Should we come by then, or send the order back?",
+        "hinglish": "Maaf kijiye, hum {last} se zyada nahi rok sakte. Tab tak aa jayein, ya order wapas bhej dein?",
+        "hi": "माफ़ कीजिए, हम {last} से ज़्यादा नहीं रोक सकते। तब तक आ जाएँ, या ऑर्डर वापस भेज दें?",
+        "ta": "மன்னிக்கவும், {last}-க்கு மேல் வைத்திருக்க முடியாது. அதற்குள் வரலாமா, அல்லது ஆர்டரை திருப்பி அனுப்பவா?",
+    },
     "ask_slot": {
         "en": "For {day}, is morning, afternoon or evening best?",
         "hinglish": "{day} ko subah, dopahar ya shaam, kab theek rahega?",

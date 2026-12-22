@@ -15,15 +15,18 @@ from .tms import TmsClient, TmsRejected, TmsUnavailable
 CONTACT_FROM, CONTACT_UNTIL = 8, 21                         # we do not message people at night (IST)
 
 
-def tick(budget_s=45, contact_limit=5):
+def tick(budget_s=45, contact_limit=None):
     stop_at = time.monotonic() + budget_s
     tenant = ingest.main_tenant()
     key = db.one("select api_key from tenants where id=%s", tenant)["api_key"]
     client = TmsClient(key, background=True, deadline_s=20)
     out = {"writes": finish_writes(stop_at), "reminders": send_reminders()}
     try:
+        # Customers first: reading the feed can wait, the 30-minute promise cannot.
+        limit = contact_limit or config.CONTACTS_PER_TICK
+        out["contacted"] = contact_new(tenant, client, stop_at, limit)
         out["new_ndrs"] = sync(tenant, client, stop_at)
-        out["contacted"] = contact_new(tenant, client, stop_at, contact_limit)
+        out["contacted"] += contact_new(tenant, client, stop_at, limit - out["contacted"])
     except TmsUnavailable as e:
         out["tms"] = str(e)
     out["cleaned"] = forget_test_keys()
@@ -93,7 +96,7 @@ def sync(tenant, client, stop_at):
     The webhook tells us sooner, but it drops events, so this poll is what we rely on."""
     row = db.one("select value from settings where key='next_page'")
     page, new = (row["value"] if row else 1), 0
-    for _ in range(12):
+    for _ in range(6):
         if time.monotonic() > stop_at:
             break
         data = client.ndr_page(page)
@@ -107,6 +110,8 @@ def sync(tenant, client, stop_at):
 
 def contact_new(tenant, client, stop_at, limit, now=None):
     now, n = now or dates.now_ist(), 0
+    today = db.one("select count(*) n from conversations where source='live' and contacted_at >= %s", now.replace(hour=0, minute=0, second=0, microsecond=0))["n"]
+    limit = min(limit, config.CONTACTS_PER_DAY - today)
     if not CONTACT_FROM <= now.hour < CONTACT_UNTIL or limit <= 0:
         return 0
     rows = db.all_("""select * from ndrs n where tenant_id=%s and attempted_at > %s and not exists

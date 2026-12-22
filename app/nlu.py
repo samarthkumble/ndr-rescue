@@ -25,6 +25,7 @@ class Understanding:
     never_ordered: bool = False
     prepaid: bool = False
     cash: bool = False               # wants to stay on cash
+    no_cash: bool = False            # has no money now, or asks us to wait without naming a day
     wants_it: bool = False
     day: date | None = None
     slot: str | None = None
@@ -53,7 +54,7 @@ class Understanding:
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
                     or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
-                    or self.wants_it or self.cash or self.note)
+                    or self.wants_it or self.cash or self.no_cash or self.note)
 
 
 def clean(text: str) -> str:
@@ -148,6 +149,8 @@ NO_ONLINE = re.compile(r"(no|not|do ?n[o']?t|can'?t|cannot|without)\s+(\w+\s+){0
                        r"|ஆன்லைன\S*\s*(\S+\s*)?(முடியாது|வேண்டாம்|இல்லை)")
 CASH = re.compile(r"(only |by |in |pay |have |ready )?(?<![a-z])cash( only| ready| hi| de| dunga| ready hai)?(?![a-z])|नकद|कैश|பணமாக|ரொக்க|கேஷ்")
 CASH_WANT = re.compile(r"cash (only|hi|ready|de|dunga|se|on delivery)|(will|only|by|have the|have|keep|arrange) (the )?cash|नकद (दूंगा|दूँगा|दूंगी|तैयार|ही|दे)|கேஷ்.*(தருகிறேன்|ரெடி|இருக்கு)|பணமாக(வே)?")
+NO_MONEY = re.compile(r"(no|not|n't|dont|didnt|without)\s+(\w+\s+){0,2}(money|cash)|(paise?|paisa|cash)\s+(\w+\s+){0,2}(nahi+n?|nhi|khatam)"
+                      r"|(पैसे|पैसा|नकद|कैश)\s*(\S+\s+)?नहीं|(பணம்|காசு|கேஷ்)\s*(\S+\s+)?(இல்ல|இல்லை)|(salary|sambalam|சம்பளம்|सैलरी|वेतन|तनख्वाह)")
 CASH_LACK = re.compile(r"(no|not|n't|without)\s+(\w+\s+){0,3}cash|cash\s+(nahi+n?|nhi|khatam)|(नकद|कैश)\s*नहीं|பணம்\s*இல்லை|கேஷ்\s*இல்லை")
 WANTS = re.compile(r"i want it|i (do |still )?want|i need it|yes i want|still need|haan? chah?iye|(?<!nahi )(?<!nahin )(?<!nhi )chah?iye"
                    r"|हाँ चाहिए|हां चाहिए|(?<!नहीं )चाहिए|(?<!இனி )வேண்டும்|வேணும்|venum|deliver again|try again|re-?deliver|bhej d[oi]|भेज दी|bring it|send it")
@@ -353,6 +356,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
         u.rto = False                                      # "give a discount or I return it" is bargaining, not a decision
     lacks_cash = bool(CASH_LACK.search(t))
     u.prepaid = bool(ONLINE.search(t)) and not NO_ONLINE.search(t) and not (u.rto and not lacks_cash)
+    u.no_cash = bool(NO_MONEY.search(t)) and not u.prepaid and not u.rto
     u.cash = bool(CASH_WANT.search(t) or NO_ONLINE.search(t)) and not lacks_cash and not u.prepaid
     u.wants_it = (bool(WANTS.search(t)) or not_cancel) and not u.rto
 
@@ -387,6 +391,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     if u.offtopic:
         u.ask_item = u.ask_amount = u.ask_when = u.wants_it = False
         u.day = None                                       # "who won today?" is not a delivery day
+    if u.no_cash and u.day == today and not u.slot:         # "no money right now" is not "come today"
+        u.day = None
     return u
 
 

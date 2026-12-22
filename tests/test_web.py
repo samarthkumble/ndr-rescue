@@ -91,6 +91,13 @@ def test_tick_reads_the_whole_feed_once_and_contacts_newest(web, tms):
     assert db.one("select count(*) n, count(distinct ndr_id) d from conversations") == {"n": 10, "d": 10}
 
 
+def test_daily_cap_on_new_contacts(web, tms, monkeypatch):
+    monkeypatch.setattr(config, "CONTACTS_PER_DAY", 7)
+    for i in range(20):
+        tms.add(f"B{i}", phone=f"90000{i:05}")
+    assert [tick()["contacted"] for _ in range(3)] == [5, 2, 0]
+
+
 def test_nobody_is_contacted_at_night(web, tms, monkeypatch):
     tms.add("A1")
     monkeypatch.setattr(dates, "now_ist", lambda: NOW.replace(hour=22))

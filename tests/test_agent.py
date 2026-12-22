@@ -172,3 +172,30 @@ def test_mask_removes_everything_private():
     m = llm.mask("I am Asha, call +91 98765 43210 or 9876543210, a@b.com, pin 560 038, order 88123456, civil lines", ndr)
     for secret in ("Asha", "98765", "43210", "a@b.com", "560", "88123456", "civil", "lines"):
         assert secret not in m, m
+
+
+# Found on 22 Dec in the first run against the real TMS: "I have no money now" was read as "I will pay online".
+@pytest.mark.parametrize("text", ["paise nahi hai abhi", "i dont have money right now", "अभी पैसे नहीं हैं", "இப்ப பணம் இல்ல", "salary aane ke baad"])
+def test_no_money_now_is_not_read_as_pay_online(text):
+    c = Chat("COD_NOT_READY")
+    r = c.say(text)
+    assert "₹399" in r and not c.conv["plan"].get("prepaid") and c.conv["stage"] == "open"
+
+
+def test_asked_to_wait_twice_gets_the_limit_not_the_same_words():
+    c = Chat("COD_NOT_READY")
+    first, second = c.say("no money now"), c.say("wait till my salary comes")
+    assert first != second and "Fri 25 Dec" in second
+    c.say("ok then friday morning", "yes")
+    assert c.bookings() == 1
+
+
+def test_repeating_the_plan_counts_as_yes_but_a_question_does_not():
+    c = Chat()
+    c.say("tomorrow evening", "tomorrow evening?")
+    assert c.bookings() == 0
+    c.say("tomorrow evening")
+    assert c.bookings() == 1
+    c = Chat("COD_NOT_READY", awb="A2")
+    c.say("online kar dunga", "online kar dunga")
+    assert c.ship["payment_mode"] == "PREPAID_PENDING"

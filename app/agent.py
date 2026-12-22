@@ -209,12 +209,18 @@ def on_message(t: Turn, text: str) -> list[str]:
     same = {k: v for k, v in t.plan.items() if k != "note"} == {k: v for k, v in before.items() if k != "note"}
 
     if c["stage"] == "confirming" and same and not u.bad_pincode:
-        if u.yes or (u.rto and t.plan.get("rto")):         # "I told you, I never ordered it" counts as yes
+        if u.yes or said_again(t.plan, u):                 # "I told you, I never ordered it" counts as yes
             return commit(t)
         if u.no:
             t.say("what_change")
             t.set(asked="change")
             return t.replies
+    if u.no_cash and not changed and c["stage"] != "resolved" and not t.booked():
+        first = c["asked"] != "pay_or_day"                 # asked once already: be plain about the limit
+        t.plan.pop("prepaid", None)
+        t.say("wait_limit" if not first else "no_cash_now" if t.allowed("prepaid") else "ask_day_slot")
+        t.set(asked="pay_or_day", stage="needs_slot" if c["stage"] == "needs_slot" else "open")
+        return t.replies
     if c["stage"] == "resolved" and not changed:
         if not t.replies:
             t.say("you_are_welcome")
@@ -236,9 +242,20 @@ def on_message(t: Turn, text: str) -> list[str]:
     return t.replies
 
 
+def said_again(plan, u):
+    """The customer repeats the whole plan in their own words instead of saying yes."""
+    if plan.get("rto"):
+        return u.rto
+    if "?" in u.text or u.source == "ai":
+        return False
+    parts = {k: plan[k] for k in ("day", "slot", "prepaid", "address") if plan.get(k)}
+    return bool(parts) and "address" not in parts and parts == {k: v for k, v in (
+        ("day", u.day and u.day.isoformat()), ("slot", u.slot), ("prepaid", u.prepaid)) if v}
+
+
 def describe(u):
     """What we understood, without any personal detail."""
-    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "yes", "no", "offtopic", "human", "fake_attempt") if getattr(u, k)]
+    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "fake_attempt") if getattr(u, k)]
     if u.day:
         names.append(str(u.day))
     names += [x for x in (u.slot,) if x] + (["address"] if (u.line1 or u.landmark or u.pincode or u.bad_pincode) else [])
