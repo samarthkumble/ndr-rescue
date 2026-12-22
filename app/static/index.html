@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NDR Rescue for Dellivery</title>
+<link rel="stylesheet" href="/static/base.css">
+<style>
+main{max-width:980px;margin:auto;padding:56px 24px;display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:start}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.08;font-weight:700;letter-spacing:-.02em}.lead{font-size:19px;margin:18px 0 28px;color:var(--soft);max-width:46ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}a.btn{background:var(--ink);color:#fff;text-decoration:none;font-weight:600;padding:11px 22px;border-radius:6px}
+.label{background:#fff;border:2px solid var(--ink);border-radius:4px;padding:22px;position:relative}
+.label h2{font-size:22px}.label form{display:grid;gap:12px;margin-top:14px}.label label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.bars{height:46px;margin:-22px -22px 18px;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,#fff 3px 5px,var(--ink) 5px 6px,#fff 6px 11px,var(--ink) 11px 16px,#fff 16px 19px);border-bottom:2px solid var(--ink)}
+ol{padding-left:20px;margin:26px 0;max-width:52ch}li{margin:8px 0}code{background:#fff;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+#msg{color:var(--red);font-weight:600;min-height:24px}
+@media(max-width:800px){main{grid-template-columns:1fr;padding:32px 18px}}
+</style></head><body><main><section>
+<h1>A failed delivery, fixed in one chat</h1>
+<p class="lead">When a cash-on-delivery parcel cannot be delivered, this agent messages the customer in English, Hinglish, Hindi or Tamil, sorts out the problem, and books the next visit in Dellivery's transport system. Exactly once.</p>
+<div class="row"><a class="btn" href="/ops">Open the ops console</a><span>Passcode: <code>ops-demo</code></span></div>
+<ol><li>Create a failed delivery with the form. It is made in Dellivery's sandbox, not in a mock-up.</li><li>Reply as the customer, in any of the four languages.</li><li>Watch the chat, the timeline and the booking appear in the ops console.</li></ol>
+</section><section class="label"><div class="bars" aria-hidden="true"></div><h2>Create a failed delivery</h2>
+<form><label>What went wrong<select name="reason_code"><option value="CUSTOMER_NOT_REACHABLE">Customer could not be reached</option><option value="ADDRESS_ISSUE">Wrong or incomplete address</option><option value="COD_NOT_READY">Cash was not ready</option><option value="CUSTOMER_REFUSED">Customer refused it</option><option value="FUTURE_DELIVERY_REQUESTED">Customer asked to come later</option></select></label>
+<label>Customer's language<select name="language"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">Hindi</option><option value="ta">Tamil</option></select></label>
+<label>Customer's name<input name="customer_name" value="Asha Rao" maxlength="40"></label><button class="main">Create and open the chat</button><p id="msg" role="status"></p></form></section></main>
+<script>
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),m=document.getElementById('msg');b.disabled=true;m.textContent='';
+try{await fetch('/api/ops/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passcode:'ops-demo'})});
+const r=await fetch('/api/ops/demo/ndr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});const d=await r.json();if(!r.ok)throw d.error||d.detail;location='/c/'+d.token}
+catch(x){m.textContent=typeof x=='string'?x:'The sandbox did not answer. Please try again.';b.disabled=false}}
+</script></body></html>

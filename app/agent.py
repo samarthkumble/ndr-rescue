@@ -85,6 +85,9 @@ def start(tenant, ndr, source, client, now=None):
         return db.one("select * from conversations where tenant_id=%s and ndr_id=%s and source<>'eval'",
                       tenant, ndr["ndr_id"]), []
     t = Turn(conv, ndr, client, now)
+    if lang not in (allowed := t.brand.get("languages") or [lang]):
+        lang = allowed[0]
+        t.set(lang=lang)
     if stopped:                                            # the feed still lists people who opted out
         t.set(stage="opted_out", outcome="opt_out")
         t.event("not_contacted", "Customer opted out earlier", "system")
@@ -95,7 +98,8 @@ def start(tenant, ndr, source, client, now=None):
         if source == "eval":
             t.say("already_booked", day=day_text(date.fromisoformat(n["date"]), lang), slot=slot_text(n["slot"], lang))
     else:
-        opening = " ".join([say("hello", lang, **t.facts()), say(f"open_{reason(ndr)}", lang), say("stop_hint", lang)])
+        hello = "hello_formal" if t.brand.get("tone") == "formal" else "hello"
+        opening = " ".join([say(hello, lang, **t.facts()), say(f"open_{reason(ndr)}", lang), say("stop_hint", lang)])
         if not ndr["preferred_language"] and (local := LOCAL_LANG.get(ndr["address"].get("city"))):
             opening += "\n\n" + say(f"open_{reason(ndr)}", local)      # language unknown: say it in both
         t.replies = [opening]
@@ -131,6 +135,8 @@ def is_opted_out(tenant, ndr, source):
 def save(t: Turn):
     """Store the replies and the new state together, so they can never disagree."""
     c = t.c
+    if len(t.replies) > 1:                                 # WhatsApp bills per message, so one answer is one message
+        t.replies = ["\n".join(t.replies)]
     with db.tx() as tx:
         for r in t.replies:
             tx.execute("insert into messages (conversation_id, sender, text) values (%s,'agent',%s)", (c["id"], r))
@@ -333,6 +339,7 @@ def advance(t: Turn, u=None):
             a.update(line1=old.get("line1"), pincode=old.get("pincode"))    # only the landmark was missing
         elif a.get("pincode") and not a.get("line1") and c["asked"] not in ("house",):
             a["line1"] = old.get("line1")                  # only the pincode was wrong; the read-back shows both
+            a.setdefault("landmark", "")
         if not a.get("line1"):
             return ask("ask_house", "house")
         if not a.get("pincode"):

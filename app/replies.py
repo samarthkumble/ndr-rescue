@@ -42,6 +42,12 @@ T = {
         "hi": "नमस्ते {name}, मैं Dellivery से, आपके {brand} ऑर्डर ({item}, ₹{amount}) के बारे में।",
         "ta": "வணக்கம் {name}, Dellivery-இலிருந்து உங்கள் {brand} ஆர்டர் ({item}, ₹{amount}) பற்றி.",
     },
+    "hello_formal": {                                      # for brands that set tone = formal
+        "en": "Dear {name}, this is a message from Dellivery regarding your {brand} order ({item}, ₹{amount}).",
+        "hinglish": "Aadarniya {name} ji, ye sandesh Dellivery ki taraf se aapke {brand} order ({item}, ₹{amount}) ke vishay mein hai.",
+        "hi": "आदरणीय {name} जी, यह संदेश Dellivery की ओर से आपके {brand} ऑर्डर ({item}, ₹{amount}) के विषय में है।",
+        "ta": "மதிப்பிற்குரிய {name}, உங்கள் {brand} ஆர்டர் ({item}, ₹{amount}) தொடர்பாக Dellivery-இன் செய்தி.",
+    },
     "open_CUSTOMER_NOT_REACHABLE": {
         "en": "We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening?",
         "hinglish": "Humne delivery try ki par aapse contact nahi ho paya. Kis din dobara aayein, aur subah, dopahar ya shaam?",
@@ -134,7 +140,7 @@ T = {
         "ta": "மன்னிக்கவும், {pin} பகுதிக்கு டெலிவரி இல்லை. வேறு பின்கோடு உள்ள முகவரி உள்ளதா?",
     },
     # -- dates we cannot book ----------------------------------------------
-    "no_sunday": {
+    "sunday": {
         "en": "{day} is a Sunday and we don't deliver on Sundays.",
         "hinglish": "{day} ko Sunday hai, us din delivery nahi hoti.",
         "hi": "{day} को रविवार है, उस दिन डिलीवरी नहीं होती।",

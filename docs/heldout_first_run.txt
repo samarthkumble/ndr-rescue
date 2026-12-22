@@ -1,0 +1,29 @@
+✗ H000 reattempt: visit should be ('2026-12-24', 'evening'), is {'date': '2026-12-23', 'slot': 'evening'}
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: Can u deliver day aftr tomorow, eve time | a: Please check: delivery on Wed 23 Dec, evening. Is this correct? | c: yep | a: Done. Delivery is booked for Wed 23 Dec, evening. | a: Please keep ₹399 in cash ready.
+✗ H004 reattempt: visit should be ('2026-12-25', 'evening'), is None
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: I'm out of town till Thursday. Friday evening works. | a: Which day should we come in the evening? We can come up to Fri 25 Dec, except Sunday. | c: yes | a: Which day should we come in the evening? We can come up to Fri 25 Dec, except Sunday.
+✗ H008 reattempt: visit should be ('2026-12-23', 'evening'), is None; opted_out is True
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: Your delivery boy is lying, he never called me | a: You won't get any more messages from us about this order. | c: tomorrow 4pm | c: yes
+✗ H017 opt_out: opted_out is False
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: band karo ye sab messages | a: Sorry, main samajh nahi paya. | a: Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ H026 address_update: line1 is '8-2-120, Road No 2, Banjara Hills, Hyderabad'
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). Our courier couldn't find your address. Please send the house number and street, a nearby landmark, and the 6-digit pincode. Reply STOP if you don't want messages. | c: Door no. 8-2-120, Road No 2, Banjara Hills, Hyderabad 500034 near Care Hospital | a: Please check: new address 8-2-120, Road No 2, Banjara Hills, Hyderabad, near Care Hospital, Hyderabad 500034. Is this correct? | c: yes | a: Your address is updated. | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ H027 address_update: pincode is 400013
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). Our courier couldn't find your address. Please send the house number and street, a nearby landmark, and the 6-digit pincode. Reply STOP if you don't want messages. | c: 560038 | a: What is a well-known place near you, such as a shop, temple or school? | c: yes | a: Please check: new address 108, Civil Lines, near yes, Bengaluru 560038. Is this correct?
+✗ H031 address_update: line1 is '108, Civil Lines'
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। कूरियर को आपका पता नहीं मिला। कृपया मकान नंबर और गली, पास का लैंडमार्क, और 6 अंकों का पिनकोड भेज दीजिए। संदेश नहीं चाहिए तो STOP लिखें। | c: फ्लैट 7, राम कुंज, बस स्टैंड के सामने, 226010 | a: कृपया देख लीजिए: नया पता 108, Civil Lines, बस स्टैंड के पास, Lucknow 226010। क्या यह सही है? | c: जी हाँ | a: आपका पता अपडेट हो गया है। | a: किस दिन आएँ, और सुबह, दोपहर या शाम? हम शुक्रवार 25 दिसंबर तक आ सकते हैं, रविवार छोड़कर।
+✗ H038 rto: status is NDR
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). It was not accepted at the door. Do you still want it? If yes, tell us a day and time. If not, we can return it. Reply STOP if you don't want messages. | c: changed my mind, return please | a: Sorry, I didn't understand that. | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday. | c: yes | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+address_update             5/8
+desk                       1/1
+language en                16/22
+language hi                4/5
+language hinglish          10/11
+language ta                6/6
+no_promise                 2/2
+opt_out                    3/4
+prepaid                    2/2
+reattempt                  21/24
+rto                        2/3
+ALL                        36/44 = 81.8%
+AI calls: 0 in 0 conversations, 0 tokens in, 0 out

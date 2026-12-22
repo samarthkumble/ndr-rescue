@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your delivery</title>
+<link rel="stylesheet" href="/static/base.css">
+<style>
+body{background:#dfe5f1}
+main{max-width:520px;margin:auto;height:100dvh;display:flex;flex-direction:column;background:#e9edf6}
+header{background:var(--ink);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center}
+header .logo{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:700;font-size:20px}
+header h1{font-size:18px;line-height:1.2}header p{font-size:14px;color:#c3c9e6}
+#log{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:6px 12px}#chips button{white-space:nowrap;border-radius:18px;padding:5px 14px;color:var(--blue)}
+form{display:flex;gap:8px;padding:10px 12px 14px;background:#fff}form input{border-radius:20px;padding:10px 16px}form button{border-radius:20px}
+#state{font-size:14px;color:var(--soft);padding:0 16px 4px;min-height:22px}
+</style></head><body><main>
+<header><div class="logo">D</div><div><h1>Dellivery</h1><p id="sub">About your order</p></div></header>
+<div id="log" aria-live="polite"></div><div id="state"></div><div id="chips"></div>
+<form><input id="text" autocomplete="off" placeholder="Type a message" aria-label="Message" maxlength="1000"><button class="main">Send</button></form>
+</main><script>
+const token=location.pathname.split('/').pop(),$=id=>document.getElementById(id);let last=0,busy=false;
+const CHIPS={en:{start:['Tomorrow morning','Tomorrow evening',"I don't want it"],day:['Tomorrow morning','Tomorrow evening'],slot:['Morning','Afternoon','Evening'],confirm:['Yes','No'],landmark:['No landmark']},
+hinglish:{start:['Kal subah','Kal shaam','Nahi chahiye'],day:['Kal subah','Kal shaam'],slot:['Subah','Dopahar','Shaam'],confirm:['Haan','Nahi'],landmark:['Koi landmark nahi']},
+hi:{start:['कल सुबह','कल शाम','नहीं चाहिए'],day:['कल सुबह','कल शाम'],slot:['सुबह','दोपहर','शाम'],confirm:['हाँ','नहीं'],landmark:['नहीं']},
+ta:{start:['நாளை காலை','நாளை மாலை','வேண்டாம்'],day:['நாளை காலை','நாளை மாலை'],slot:['காலை','மதியம்','மாலை'],confirm:['ஆம்','இல்லை'],landmark:['இல்லை']}};
+function bubble(m){const b=document.createElement('div');b.className='bubble new '+m.sender;b.textContent=m.text;const s=document.createElement('small');
+s.textContent=(m.sender=='human'?'Dellivery team, ':'')+new Date(m.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});b.append(s);return b}
+async function load(){if(busy&&last)return;try{const r=await fetch(`/api/chat/${token}?after=${last}`);if(r.status==404){$('state').textContent='This chat link is not valid.';return}
+const d=await r.json();$('sub').textContent='About your '+d.brand+' order';document.title=d.brand+' delivery';
+for(const m of d.messages){if(m.id<=last)continue;document.querySelector('.pending')?.remove();$('log').append(bubble(m));last=m.id}
+if(d.messages.length)$('log').scrollTop=1e9;
+$('chips').replaceChildren(...(['opted_out','human','closed'].includes(d.stage)?[]:(CHIPS[d.lang][d.asked]||[])).map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);return b}));
+$('state').textContent=d.stage=='opted_out'?'You have stopped messages about this order.':d.human?'You are chatting with our team.':''}catch{$('state').textContent='No connection. Trying again…'}}
+async function send(t){if(busy||!t.trim())return;busy=true;$('text').value='';$('chips').replaceChildren();const b=bubble({sender:'customer',text:t,at:new Date()});b.classList.add('pending');$('log').append(b);$('log').scrollTop=1e9;$('state').textContent='Dellivery is typing…';
+try{const r=await fetch('/api/chat/'+token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});if(!r.ok)throw 0}catch{$('state').textContent='That did not go through. Please send it again.';b.remove();$('text').value=t;busy=false;return}
+busy=false;await load()}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send($('text').value)};load();setInterval(()=>document.hidden||load(),4000);
+</script></body></html>

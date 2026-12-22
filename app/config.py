@@ -13,7 +13,6 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 EVAL_HOOKS = os.getenv("EVAL_HOOKS", "0") == "1"    # test hooks are off unless this is set
 OPS_PASSCODE = os.getenv("OPS_PASSCODE", "ops-demo")
-CRON_SECRET = os.getenv("CRON_SECRET", "")
 
 # The TMS allows 30 calls a minute per key. We stop at 28 so a clock difference
 # never pushes us over, and background polling may only use 16 of them, so a

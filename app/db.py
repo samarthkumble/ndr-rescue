@@ -1,4 +1,5 @@
 """Postgres access: one connection pool and the table definitions."""
+import secrets
 from contextlib import contextmanager
 
 from psycopg.rows import dict_row
@@ -169,3 +170,16 @@ def init():
         c.execute(SCHEMA)
         for t in TABLES:   # Supabase also exposes tables over a public API; this closes that door
             c.execute(f"alter table {t} enable row level security")
+
+
+def cron_secret() -> str:
+    """Shared by the app and the database scheduler. Made once, kept only in the database."""
+    with tx() as c:
+        c.execute("insert into settings (key, value) values ('cron_secret', to_jsonb(%s::text)) on conflict do nothing", (secrets.token_urlsafe(24),))
+        return c.execute("select value #>> '{}' s from settings where key='cron_secret'").fetchone()["s"]
+
+
+if __name__ == "__main__":                                  # python -m app.db  creates the tables
+    init()
+    pool().close()
+    print("tables ready")
