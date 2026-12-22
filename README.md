@@ -21,11 +21,14 @@ Built for India AI Open 2026, Round 2, Forward Deployed Engineer (Build).
 | Same, with 30% of write answers lost and 20% of calls failing | 300 of 300 | `python -m eval.run --lose 0.3 --fail 0.2` |
 | **First unseen set**, rules only, first try | **36 of 44 (82%)** | [first run](docs/heldout_first_run.txt) |
 | **Second unseen set**, live app, real TMS, Gemini on, first try | **44 of 50 (88%)** | [first run](docs/heldout2_first_run.txt) |
+| **Third unseen set**, live, six chats at a time on one TMS key, first try | **41 of 48 (85%)** | [first run](docs/heldout3_first_run.txt) |
 | Double bookings when answers are lost | plain retrying client 31 of 97, ours 0 | `python -m eval.attack` |
 | Pressure and trick messages | 20 of 20, no promise and no change | `python -m eval.attack` |
-| Reply time on the live app | median 0.2 seconds | second unseen set |
+| Reply time on the live app | median 0.2 seconds one chat at a time, 0.8 with six at once. Then 1 in 10 waited over 44 seconds for the TMS limit | second and third unseen sets |
 
-The samples were used while building, so 300 of 300 only shows that nothing broke. **The unseen first tries are the honest numbers.** We wrote those chats ourselves and committed the second set before running it. After each first run we fixed what failed, so those sets are no longer unseen.
+The third run also found a serious bug: a second chat on a parcel that already had a visit booked it again. It is fixed, with four tests.
+
+The samples were used while building, so 300 of 300 only shows that nothing broke. **The unseen first tries are the honest numbers.** We wrote those chats ourselves and committed the second and third sets before running them. After each first run we fixed what failed, so those sets are no longer unseen.
 
 Not measured: RTO rate and re-attempt success. The sandbox never delivers a parcel, so only a pilot can show them.
 

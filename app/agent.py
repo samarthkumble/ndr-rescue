@@ -16,6 +16,7 @@ from . import config, db, dates, llm, nlu
 from .replies import day_text, say, slot_text
 from .tms import TmsClient, TmsRejected, TmsUnavailable
 
+LOOK_AGAIN = timedelta(minutes=2)                           # older than this, read the shipment again before booking
 LIVE_STAGES = ("open", "confirming", "needs_slot")
 CITY_BY_PIN = {"400": "Mumbai", "110": "Delhi", "560": "Bengaluru", "302": "Jaipur", "411": "Pune", "641": "Coimbatore",
                "226": "Lucknow", "500": "Hyderabad", "600": "Chennai", "800": "Patna"}
@@ -66,7 +67,14 @@ class Turn:
         return self.c["plan"]
 
     def booked(self):
-        return self.c["rescued_at"] is not None and self.c["outcome"] != "rto"
+        """Is a visit on the calendar, no matter who put it there?"""
+        return (self.c["rescued_at"] is not None or bool(self.c["visit"])) and self.c["outcome"] != "rto"
+
+    def look(self):
+        """Read the shipment and remember its visit."""
+        shipment = self.client.shipment(self.c["awb"])
+        self.set(visit=shipment.get("next_attempt"), looked_at=self.now)
+        return shipment
 
 
 # --------------------------------------------------------------------------
@@ -85,6 +93,7 @@ def start(tenant, ndr, source, client, now=None):
         return db.one("select * from conversations where tenant_id=%s and ndr_id=%s and source<>'eval'",
                       tenant, ndr["ndr_id"]), []
     t = Turn(conv, ndr, client, now)
+    t.set(visit=shipment.get("next_attempt"), looked_at=now)
     if lang not in (allowed := t.brand.get("languages") or [lang]):
         lang = allowed[0]
         t.set(lang=lang)
@@ -141,10 +150,10 @@ def save(t: Turn):
         for r in t.replies:
             tx.execute("insert into messages (conversation_id, sender, text) values (%s,'agent',%s)", (c["id"], r))
         tx.execute("""update conversations set lang=%s, stage=%s, outcome=%s, plan=%s, asked=%s, decision_no=%s, reminders_sent=%s,
-                      human_by=%s, attention=%s, contacted_at=%s, first_reply_at=%s, last_customer_at=%s, resolved_at=%s, rescued_at=%s,
+                      human_by=%s, attention=%s, visit=%s, looked_at=%s, contacted_at=%s, first_reply_at=%s, last_customer_at=%s, resolved_at=%s, rescued_at=%s,
                       busy_until=null, updated_at=now() where id=%s""",
                    (c["lang"], c["stage"], c["outcome"], Jsonb(c["plan"]), c["asked"], c["decision_no"], c["reminders_sent"],
-                    c["human_by"], c["attention"], c["contacted_at"], c["first_reply_at"], c["last_customer_at"], c["resolved_at"],
+                    c["human_by"], c["attention"], c["visit"] and Jsonb(c["visit"]), c["looked_at"], c["contacted_at"], c["first_reply_at"], c["last_customer_at"], c["resolved_at"],
                     c["rescued_at"], c["id"]))
 
 
@@ -320,9 +329,8 @@ def update_plan(t: Turn, u):
 def ask_change(t: Turn, u):
     """The visit is already booked. A second booking gets couriers penalised, so a person decides."""
     c = t.c
-    last = db.one("select payload from writes where conversation_id=%s and action='reattempt' and status='done' order by id desc limit 1", c["id"])
-    if c["outcome"] != "rto" and last:
-        d, s = last["payload"]["date"], last["payload"]["slot"]
+    if c["outcome"] != "rto" and c["visit"]:
+        d, s = c["visit"]["date"], c["visit"]["slot"]
         if (not u.day or u.day.isoformat() == d) and (not u.slot or u.slot == s):
             t.say("already_booked", day=day_text(date.fromisoformat(d), c["lang"]), slot=slot_text(s, c["lang"]))
             return None
@@ -438,7 +446,7 @@ def commit(t: Turn) -> list[str]:
         jobs.append(("prepaid", {"mode": "prepaid"}))
     if p.get("day") and p.get("slot") and not t.booked():
         note = "; ".join(x for x in (p.get("note"), "Booked by customer on chat") if x)
-        jobs.append(("reattempt", {"date": p["day"], "slot": p["slot"], "note": note}))
+        jobs.append(("reattempt", {"date": p["day"], "slot": p["slot"], "note": note, **({"_replace": True} if p.get("replace") else {})}))
     c["decision_no"] += 1
     with db.tx() as tx:
         for action, payload in jobs:
@@ -458,7 +466,18 @@ def flush(t: Turn):
     done = []
     for w in db.all_("select * from writes where conversation_id=%s and status='pending' order by id", c["id"]):
         try:
-            shipment = t.client.write(c["awb"], w["action"], w["payload"], w["idem_key"])
+            taken = visit_by_others(t, w) if w["action"] == "reattempt" else None
+            if taken == "same":                            # exactly the visit we wanted is already there
+                shipment = {"next_attempt": c["visit"], "payment_mode": "COD"}
+            elif taken:
+                db.run("update writes set status='rejected', last_error='ALREADY_BOOKED', done_at=now() where id=%s", w["id"])
+                t.event("tms_rejected", f"not sent: {taken}", "system")
+                t.say("change_by_team")
+                t.set(stage="resolved", asked=None)
+                t.attention(f"Customer chose {detail_of(w)}, but {taken}")
+                return
+            else:
+                shipment = t.client.write(c["awb"], w["action"], {k: v for k, v in w["payload"].items() if k[0] != "_"}, w["idem_key"])
         except TmsUnavailable as e:
             db.run("update writes set tries=tries+1, last_error=%s where id=%s", str(e), w["id"])
             t.event("tms_waiting", f"{w['action']}: {e}", "tms")
@@ -480,6 +499,27 @@ def flush(t: Turn):
         after_writes(t, done)
 
 
+def visit_by_others(t: Turn, w):
+    """The last check before booking. Another chat, the desk or another system may have booked meanwhile.
+    Returns None (free to book), "same" (that visit exists already) or a reason not to book."""
+    c, p = t.c, w["payload"]
+    if p.get("_replace"):
+        return None
+    earlier = db.one("""select payload from writes where tenant_id=%s and awb=%s and action='reattempt' and status in ('pending','done')
+                        and conversation_id<>%s and id<%s order by id desc limit 1""", c["tenant_id"], c["awb"], c["id"], w["id"])
+    shipment = {}
+    if earlier or w["tries"] or not c["looked_at"] or t.now - c["looked_at"] > LOOK_AGAIN:
+        shipment = t.look()
+    visit = c["visit"] or (earlier and earlier["payload"])
+    if shipment.get("status") == "RTO_CONFIRMED":
+        return "the parcel is already going back"
+    if visit:
+        same = visit["date"] == p["date"] and visit["slot"] == p["slot"]
+        t.set(visit={"date": visit["date"], "slot": visit["slot"]})
+        return "same" if same else f"a visit is already booked for {visit['date']} {visit['slot']}"
+    return None
+
+
 def detail_of(w):
     p = w["payload"]
     return {"reattempt": lambda: f"{p['date']} {p['slot']}", "address": lambda: f"pincode {p['pincode']}"}.get(w["action"], lambda: "")()
@@ -490,7 +530,7 @@ def after_writes(t: Turn, done):
     c, lang = t.c, t.c["lang"]
     actions = {w["action"]: (w, s) for w, s in done}
     if "rto" in actions:
-        t.set(stage="resolved", outcome="rto", resolved_at=t.now, rescued_at=None, asked=None)
+        t.set(stage="resolved", outcome="rto", resolved_at=t.now, rescued_at=None, visit=None, asked=None)
         t.say("done_rto")
         return
     if "address" in actions:
@@ -501,7 +541,7 @@ def after_writes(t: Turn, done):
         t.say("done_prepaid", link=actions["prepaid"][1].get("payment_link") or "")
     if "reattempt" in actions:
         w = actions["reattempt"][0]["payload"]
-        t.set(stage="resolved", outcome="reattempt", resolved_at=t.now, rescued_at=t.now, asked=None)
+        t.set(stage="resolved", outcome="reattempt", resolved_at=t.now, rescued_at=t.now, visit={"date": w["date"], "slot": w["slot"]}, looked_at=t.now, asked=None)
         t.say("done_reattempt", day=day_text(date.fromisoformat(w["date"]), lang), slot=slot_text(w["slot"], lang))
         if actions["reattempt"][1].get("payment_mode", "COD") == "COD":
             t.say("keep_cash")

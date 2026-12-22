@@ -49,7 +49,7 @@ The sandbox never delivers a parcel. The demo can therefore show visits booked, 
 
 ## Scope
 
-**In:** chat in English, Hinglish, Hindi and Tamil; new slot, corrected address, prepaid, return; one reminder; STOP; ops console with takeover; rules per brand; evaluation on the 300 samples.
+**In:** chat in English, Hinglish, Hindi and Tamil; new slot, corrected address, prepaid, return; one reminder, then the desk, which can place an automated voice call; STOP; ops console with takeover; rules per brand; evaluation on the 300 samples.
 
 **Out, and why**
 

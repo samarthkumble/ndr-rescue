@@ -125,7 +125,7 @@ def takeover(cid: UUID, b: Person):
 @router.post("/conversations/{cid}/handback")
 def handback(cid: UUID):
     t = leased(cid)
-    booked = t.c["rescued_at"] is not None or t.c["outcome"] == "rto"
+    booked = t.booked() or t.c["outcome"] == "rto"
     t.set(stage="resolved" if booked else "open", human_by=None, attention=None, asked=None if booked else "start", plan={})
     t.event("handed_back_to_agent", "", "human")
     agent.save(t)
@@ -178,7 +178,7 @@ def desk_act(cid: UUID, b: DeskAction):
                                           "slot_over": "That slot is over for today"}.get(why, "Choose a slot"))
             if t.booked() and not b.replace:
                 raise HTTPException(409, "A visit is already booked. Couriers are penalised for double bookings. Tick 'replace' to change it.")
-            t.set(plan={"day": b.date, "slot": b.slot, "note": "Booked by the NDR desk"}, rescued_at=None)
+            t.set(plan={"day": b.date, "slot": b.slot, "note": "Booked by the NDR desk", "replace": b.replace}, rescued_at=None, visit=None if b.replace else t.c["visit"])
         elif b.action == "rto":
             t.set(plan={"rto": True})
         else:

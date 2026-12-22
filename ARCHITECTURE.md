@@ -42,6 +42,7 @@ The TMS can save a booking and lose its answer. Couriers are penalised for doubl
 
 - The idempotency key is made once per decision (`ndr:action:chat:number`) and stored with the write. Every retry uses the same key.
 - After a timeout or a 500 we **read the shipment first**. If it already shows our change, we are done.
+- Before a booking we check for a visit made by **anyone else**: another chat in our records, or the desk or another system in the TMS. If our last look at the shipment is over 2 minutes old, we read it again. The same visit is confirmed without a second booking. A different one goes to the desk.
 - We never trust a bare 200. If a key is reused, the TMS answers 200 with the *old* booking, so we compare the answer with what we asked for.
 - If the TMS stays down, the customer is told once that we will confirm, and the job finishes the write later. After 5 tries the desk is told.
 - The TMS cannot cancel a visit. A customer who wants to move a booked one goes to the desk.

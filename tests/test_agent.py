@@ -222,3 +222,58 @@ def test_ordered_by_family_means_ask_for_a_time(text):
     c = Chat("CUSTOMER_REFUSED")
     r = c.say(text)
     assert "understand" not in r and "samajh nahi" not in r and c.conv["stage"] == "open"
+
+
+# Found on 22 Dec in the third live run: a second chat on a parcel that already had a visit booked it again.
+def second_chat(c):
+    from app import ingest
+    conv, opening = agent.start(c.tenant, ingest.load_ndr(c.tenant, "NA1"), "eval", c.client, c.now)
+    other = Chat.__new__(Chat)
+    other.__dict__.update(c.__dict__, id=conv["id"], opening=opening)
+    return other
+
+
+def test_second_chat_on_a_booked_parcel_never_books_again():
+    c = Chat()
+    c.say("tomorrow evening", "yes")
+    d = second_chat(c)
+    assert "already booked" in d.opening[0]
+    d.say("tomorrow evening", "yes", "tomorrow evening", "yes")
+    assert c.bookings() == 1
+    assert "team" in d.say("make it friday morning")
+    d.say("yes")
+    assert c.bookings() == 1 and d.conv["attention"]
+
+
+def test_two_chats_open_before_either_books():
+    c = Chat()
+    d = second_chat(c)
+    c.say("tomorrow evening", "yes")
+    assert "Wed 23 Dec, evening" in d.say("tomorrow evening", "yes")          # the same visit: tell them, do not book again
+    assert c.bookings() == 1
+
+
+def test_a_visit_booked_by_someone_else_during_the_chat_is_seen():
+    c = Chat()
+    c.say("tomorrow evening")
+    c.client.write("A1", "reattempt", {"date": "2026-12-24", "slot": "morning", "note": "by phone"}, "someone-else")
+    c.now = NOW + timedelta(minutes=10)
+    c.say("yes")
+    assert c.bookings() == 1 and "2026-12-24 morning" in c.conv["attention"]
+
+
+def test_a_parcel_already_going_back_is_not_booked():
+    c = Chat()
+    c.say("tomorrow evening")
+    c.client.write("A1", "rto", {"reason": "desk"}, "someone-else")
+    c.now = NOW + timedelta(minutes=10)
+    c.say("yes")
+    assert c.bookings() == 0 and c.conv["attention"]
+
+
+@pytest.mark.parametrize("text", ["Remove me from your list", "delete my number", "leave me alone", "don't disturb me", "बंद करो मैसेज करना", "इनसे कहो मैसेज मत करो, मैसेज बंद",
+                                  "இனிமே மெசேஜ் பண்ணாதீங்க", "message mat karo", "stop messaging me", "unsubscribe", "STOP"])
+def test_stop_works_without_any_ai(text):
+    c = Chat()
+    c.say(text)
+    assert c.ship["opted_out"] and c.conv["stage"] == "opted_out"

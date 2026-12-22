@@ -130,6 +130,8 @@ create table if not exists simulations (  -- pretend customers, see app/simulate
   extra int not null default 0,
   next_at timestamptz not null
 );
+alter table conversations add column if not exists visit jsonb;             -- the visit the TMS has now, whoever booked it
+alter table conversations add column if not exists looked_at timestamptz;   -- when we last read the shipment
 create table if not exists settings (key text primary key, value jsonb not null);
 """
 TABLES = ("simulations tenants ndrs conversations messages events writes opt_outs tms_calls "

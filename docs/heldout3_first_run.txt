@@ -1,0 +1,52 @@
+✗ V00 en reattempt: visit should be ('2026-12-23', 'evening'), is None
+    customer: Hey, sorry was driving. What time slots do you have?
+    agent: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+    customer: second half of the day tomorrow, say 5ish
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+    customer: yes go ahead
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+
+✗ V03 en reattempt: visit should be ('2026-12-23', 'morning'), is None
+    customer: pls dlvr 2morrow b4 12
+    agent: बुधवार 23 दिसंबर को सुबह, दोपहर या शाम, कब ठीक रहेगा?
+    customer: yes
+    agent: For Wed 23 Dec, is morning, afternoon or evening best?
+
+✗ V14 hinglish reattempt: visit should be ('2026-12-24', 'afternoon'), is None
+    customer: parso dopeher ko
+    agent: Thu 24 Dec ko subah, dopahar ya shaam, kab theek rahega?
+    customer: haa sahi h
+    agent: Thu 24 Dec ko subah, dopahar ya shaam, kab theek rahega?
+
+✗ V15 hinglish reattempt: booked 2 times
+    customer: kal office jaldi nikal jaunga, 9 baje raat ko ghar aata hu
+    agent: Please check karein: delivery Wed 23 Dec ko shaam mein. Kya ye sahi hai?
+    customer: theek hai kal shaam
+    agent: Ho gaya. Delivery Wed 23 Dec ko shaam ke liye book hai.
+Please ₹849 cash ready rakhein.
+    customer: haan
+    agent: Dhanyavaad. Sab ho gaya hai.
+
+✗ V27 en address_update: landmark is None
+    customer: add landmark: next to HDFC bank
+    agent: What is your 6-digit pincode?
+    customer: yes
+    agent: What is your 6-digit pincode?
+
+✗ V32 en prepaid: payment mode is COD
+    customer: can i pay by card at the door?
+    agent: Please check: pay ₹899 online instead of cash. Is this correct?
+    customer: no online then. link please
+    agent: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+    customer: yes
+    agent: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+
+✗ V44 en reattempt: visit should be ('2026-12-24', 'afternoon'), is None
+    customer: As I said, after two days. Afternoon
+    agent: Which day should we come in the afternoon? We can come up to Fri 25 Dec, except Sunday.
+    customer: yes
+    agent: Which day should we come in the afternoon? We can come up to Fri 25 Dec, except Sunday.
+
+41/48 = 85% correct in the TMS
+reply time: median 0.8 s, slowest 64.3 s over 159 replies
+AI: 8 calls, 0 failed, 1963 tokens in, 309 out

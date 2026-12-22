@@ -83,7 +83,7 @@ HINGLISH_STRONG = rx("hai", "hain", "nahi+n?", "nhi", "kal", "parson?", "haan+",
                      "band", "ruko", "chhod", "aur", "lekin", "pata", "makaan", "gali", "nakad", "kripya", "wala")
 TANGLISH = rx("naalai\\w*", "nalaik\\w*", "venum", "vendam", "vendaam", "illai?", "aama+", "sari", "saringa", "kaalai\\w*",
               "mathiyam", "maalai\\w*", "innaik\\w*", "anuppunga", "vaanga", "enna", "evlo", "panam", "podhum")
-ENGLISH = rx("the", "is", "it", "please", "tomorrow", "today", "deliver\\w*", "address", "want", "not", "my", "i", "you", "yes",
+ENGLISH = rx("pl[sz]", "dlvr\\w*", "2morrow", "2moro", "tmrw?", "b4", "the", "is", "it", "please", "tomorrow", "today", "deliver\\w*", "address", "want", "not", "my", "i", "you", "yes",
              "correct", "order\\w*", "sorry", "send", "what", "can", "will", "after", "home", "near", "come", "house", "no")
 NEUTRAL = rx("ok", "okay", "stop", "upi", "cod", "k")
 
@@ -110,12 +110,12 @@ STOP_MSG = re.compile(
     r"(stop|do ?n[o']?t|never|no more|quit)\s+(ever\s+)?(send(ing)?\s+(me\s+)?((any|more|these|this|such|all)\s+)*(messages?|msgs?|sms|texts?)"
     r"|(messag(e|ing)|text(ing)?|contact(ing)?|whatsapp(ing)?|msg|disturb(ing)?)(\s+(me|us|again)|\s*[.!]*$)|call(ing)?\s+(me|us)(?!\s+before))"
     r"|no more (messages?|msgs?|calls?)|(?<![a-z])band\s+(karo|kar do|kijiye|kardo)\s+(\w+\s+){0,3}(messages?|msgs?|sms)|dobara (message|msg|sms) mat"
-    r"|unsubscribe|opt me out|remove my number|take me off"
+    r"|unsubscribe|opt me out|remove (me|my (number|name|phone))|delete my (number|contact)|take me off|(do ?n[o']?t|never) (contact|disturb|bother|spam|text|msg|message) (me|us)|leave me alone"
     r"|(?<![a-z])stop\s+(bhej\w*|karo|kar do|message)"
     r"|(bhejna|message|msg|messages|sms)\s+(karna\s+)?(band|bandh)\s*(karo|kar do|kijiye|kardo)?"
     r"|(message|msg|sms)\s+mat\s+(bhej\w*|kar\w*)|mat\s+bhejo\s+(message|msg)"
-    r"|(मैसेज|संदेश|मेसेज)\s*(भेजना\s*)?(मत|बंद)|भेजना\s*बंद"
-    r"|(மெசேஜ்|செய்தி)\S*\s*(அனுப்ப\s*)?(வேண்டாம்|அனுப்பாதீர்கள்|நிறுத்து\S*)|அனுப்பாதீர்கள்")
+    r"|(मैसेज|संदेश|मेसेज)\s*((भेजना|करना)\s*)?(मत|बंद|नहीं चाहिए)|(भेजना|करना)\s*बंद|बंद\s*(करो|कीजिए|कर दो)\s*(\S+\s+)?(मैसेज|मेसेज|संदेश)"
+    r"|(மெசேஜ்|செய்தி)\S*\s*(அனுப்ப\s*|பண்ண\s*)?(வேண்டாம்|வேணாம்|அனுப்பாதீ\S*|பண்ணாதீ\S*|பண்ணாத\S*|நிறுத்து\S*)|அனுப்பாதீ\S*")
 ABUSE = rx("idiots?", "useless", "stupid", "fools?", "morons?", "bastards?", "shit\\w*", "bullshit", "fuck\\w*", "go to hell",
            "worst", "scam\\w*", "fraud\\w*", "chor", "bekaar", "bakwas", "pagal", "dimaag", "dimag", "kutt\\w*", "kamin\\w*",
            "harami\\w*", "saale?", "gadh\\w*", "bewakoof ho", "nikamm\\w*", "ghatiya", "crap", "wasting my time", "waste of time",
@@ -147,7 +147,7 @@ ONLINE = rx("online", "upi", "g ?pay", "google pay", "phone ?pe", "paytm", "prep
             "link do", "send\\w* (me )?(a |the )?(\\w+ )?link", "pay now", "net ?banking", "credit card", "debit card", "by card", "qr",
             "ऑनलाइन", "यूपीआई", "लिंक", "गूगल पे", "फोनपे", "पेटीएम",
             "ஆன்லைன", "யுபிஐ", "லிங்க", "ஜிபே")
-NO_ONLINE = re.compile(r"(no|not|do ?n[o']?t|can'?t|cannot|without)\s+(\w+\s+){0,3}(online|upi|gpay|paytm|link)"
+NO_ONLINE = re.compile(r"(no|not|do ?n[o']?t|can'?t|cannot|without)\s+(\w+\s+){0,3}(online|upi|gpay|paytm|link)(?! then)"
                        r"|(online|upi|gpay|link)\s+(\w+\s+)?(nahi+n?|nhi|mat)|(ऑनलाइन|यूपीआई)\s*(\S+\s*)?(नहीं|मत)"
                        r"|ஆன்லைன\S*\s*(\S+\s*)?(முடியாது|வேண்டாம்|இல்லை)")
 CASH = re.compile(r"(only |by |in |pay |have |ready )?(?<![a-z])cash( only| ready| hi| de| dunga| ready hai)?(?![a-z])|नकद|कैश|பணமாக|ரொக்க|கேஷ்")
@@ -176,9 +176,9 @@ WEEKDAYS = [rx("mon(day)?", "somwar", "सोमवार", "திங்கள�
             rx("wed(nesday)?", "budhwar", "बुधवार", "புதன்\\S*"), rx("thu(rs?|rsday)?", "guruwar", "गुरुवार", "बृहस्पतिवार", "வியாழ\\S*"),
             rx("fri(day)?", "shukrawar", "शुक्रवार", "வெள்ளி\\S*"), rx("sat(urday)?", "shaniwar", "शनिवार", "சனி\\S*"),
             rx("sun(day)?", "itwar", "ravivar", "रविवार", "इतवार", "ஞாயிறு?\\S*")]
-DAY_AFTER = rx("day aft\\w*( tomm?or+ow| tmrw?| tom)?", "parson?", "parsu", "after tomorrow", "in (2|two) days", "2 din( baad| mein| me)?", "do din( baad| mein| me)?",
+DAY_AFTER = rx("day aft\\w*( tomm?or+ow| tmrw?| tom)?", "parson?", "parsu", "after tomorrow", "(in|after) (2|two) days", "(2|two) days (later|from now)", "2 din( baad| mein| me)?", "do din( baad| mein| me)?",
                "परसों", "परसो", "दो दिन", "2 दिन", "நாளை மறுநாள்", "நாளன்னைக்கு", "நாளை மறு", "naalai marunaal", "2 நாள்", "இரண்டு நாள்")
-THREE = rx("in (3|three) days", "3 din( baad| mein| me)?", "teen din( baad| mein| me)?", "तीन दिन", "3 दिन", "3 நாள்", "மூன்று நாள்", "tarso", "tarson", "नरसों")
+THREE = rx("(in|after) (3|three) days", "3 din( baad| mein| me)?", "teen din( baad| mein| me)?", "तीन दिन", "3 दिन", "3 நாள்", "மூன்று நாள்", "tarso", "tarson", "नरसों")
 TOMORROW = rx("tomm?or+ow", "tomoro", "2moro", "2morrow", "tmrw?", "tmr", "tom", "kal", "next day", "कल", "நாளை\\S*", "நாளைக்கு", "naalaik\\w*", "nalaik\\w*", "naalai")
 TODAY = rx("today", "tonight", "aaj", "abhi bhej\\w*", "right now", "आज", "இன்று", "இன்னைக்கு", "innaik\\w*")
 FAR = rx("next week", "agle hafte", "agle week", "after (a |1 |one )?week", "next month", "(4|5|6|7|8|9|10|four|five|six|seven|ten) (days|din|दिन|நாள்)",
@@ -186,13 +186,13 @@ FAR = rx("next week", "agle hafte", "agle week", "after (a |1 |one )?week", "nex
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 SLOT_WORDS = {
     "morning": rx("mornin?g?s?", "mrng", "mrning", "subah", "savere", "breakfast", "before noon", "सुबह", "सवेरे", "காலை\\S*", "kaalai\\w*", "kalaila"),
-    "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dopah?a?r", "dupah?a?r", "lunch", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
+    "afternoon": rx("after ?noo?n", "aftn", "aftrnoon", "noon", "dop[ae]?he?a?r", "dupa?he?a?r", "lunch", "दोपहर", "மதிய\\S*", "பிற்பகல்", "mathiyam"),
     "evening": rx("evenin?g?s?", "eve?n?g?", "sha+m", "night", "tonight", "raat", "after office", "शाम", "रात", "மாலை\\S*", "சாயங்கால\\S*", "இரவு\\S*", "maalai\\w*", "sayangalam"),
 }
-TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|baje|बजे|மணி|o'?clock)|(?:after|before|around|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:days|din|st|nd|rd|th|dec|jan)\b)")
+TIME = re.compile(r"(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m|p\.m|ish|baje|बजे|மணி|o'?clock)|(?:after|before|b4|around|about|say|by|at|se)\s+(\d{1,2})(?!\d|\s*(?:days|din|st|nd|rd|th|dec|jan)\b)")
 
 
-BEFORE_NOON = re.compile(r"(before|by) (lunch|noon|12( ?pm| noon| o'?clock| baje)?)(?!\d)|(lunch|dopah?a?r|12 baje|12)\s+(se|ke) (pehle|pahle|phle)|(दोपहर|लंच|12 बजे) से पहले|(மதியத்து\S*|12 மணி\S*) முன்\S*")
+BEFORE_NOON = re.compile(r"(before|by|b4) (lunch|noon|12( ?pm| noon| o'?clock| baje)?)(?!\d)|(lunch|dopah?a?r|12 baje|12)\s+(se|ke) (pehle|pahle|phle)|(दोपहर|लंच|12 बजे) से पहले|(மதியத்து\S*|12 மணி\S*) முன்\S*")
 CLOCK_IN = {"morning": range(5, 12), "afternoon": range(12, 17), "evening": range(16, 24), }
 
 
@@ -274,7 +274,7 @@ LEAD = re.compile(
     r"^\s*(sorry[,.]?\s*)?(address galat hai|(the |my |full |new |correct |right )*(address|adress)( is| was)?( wrong| incorrect| not correct| changed)?"
     r"|house (no|number)\.? (is |was )?missing|(ghar|makaan) ka number missing (tha|hai)|galat (address|pata)"
     r"|पता गलत (है|था)|(मकान|घर) (नंबर|का नंबर) (नहीं|छूट)\S*\s*(था|है|गया)?|முகவரி தவறு\S*|வீட்டு எண் (இல்லை|விடுபட்ட\S*))\s*[.,:;।-]*\s*", re.I)
-LEAD2 = re.compile(r"^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)|(the |my )?(full|new|correct|right) address( is|:)?"
+LEAD2 = re.compile(r"^\s*(please |pls )?(add|write|note|put)( this| the)?( address)?(?= )|^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)|(the |my )?(full|new|correct|right) address( is|:)?"
                    r"|(sahi|naya|mera|pura|poora) (address|pata)( hai)?|address( is)?|pata|(सही|नया|पूरा|मेरा) पता( है)?|(சரியான|புதிய|முழு) முகவரி)\s*[:,-]*\s*", re.I)
 HOUSE_IS = re.compile(r"^\s*(the |my |our )?(house|flat|door|plot|home) (number|no\.?) is\s*:?\s*", re.I)
 ADDRESS_FINE = re.compile(r"(address|adress|pata)( \w+){0,2} (correct|right|fine|ok|okay|same|sahi|theek|thik)(?! (one|address|hai kya))|(correct|right|same|sahi|purana) (address|pata) (hi|hai|only)|पता( \S+)? (सही|ठीक)|முகவரி( \S+)? (சரி|அதே)")
@@ -326,7 +326,7 @@ def parse_address(raw, expecting=None):
         mark, t = m.group(1), t[:m.start()] + ", " + t[m.end():]
     elif m := MARK_AFTER.search(t):
         mark, t = m.group(1), t[:m.start()] + ", " + t[m.end():]
-    mark = mark.strip(" ,.-।") if mark else None
+    mark = re.sub(r"^\s*(near ?by|near|next to|opposite|opp\.?|behind|beside|close to)\s+", "", mark, flags=re.I).strip(" ,.-।") if mark else None
     line = re.sub(r"(\s*,\s*)+", ", ", t).strip(" ,.-।:;")
     line = re.sub(rf"\s*,\s*({CITIES})$", "", line, flags=re.I)      # the city goes in its own field
     if expecting == "landmark" and not mark and line and len(line) > 2:
