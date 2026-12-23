@@ -198,7 +198,7 @@ T = {
     "check": {
         "en": "Please check: {plan}. Is this correct?",
         "hinglish": "Please check karein: {plan}. Kya ye sahi hai?",
-        "hi": "कृपया देख लीजिए: {plan}। क्या यह सही है?",
+        "hi": "{plan}। क्या यह ठीक है?",
         "ta": "சரிபாருங்கள்: {plan}. இது சரியா?",
     },
     "p_address": {
@@ -222,7 +222,7 @@ T = {
     "p_reattempt": {
         "en": "delivery on {day}, {slot}",
         "hinglish": "delivery {day} ko {slot} mein",
-        "hi": "डिलीवरी {day} को {slot} में",
+        "hi": "डिलीवरी {day} {slot} को होगी",
         "ta": "டெலிவரி {day}, {slot}",
     },
     "p_rto": {
@@ -283,7 +283,7 @@ T = {
     "queued": {
         "en": "I have noted this, but our system is slow right now. It is not confirmed yet. I will message you here once it is.",
         "hinglish": "Maine note kar liya hai, par abhi hamara system slow hai. Ye abhi confirm nahi hua. Confirm hote hi yahin message karunga.",
-        "hi": "मैंने नोट कर लिया है, पर अभी हमारा सिस्टम धीमा है। यह अभी पक्का नहीं हुआ। पक्का होते ही यहीं संदेश भेजूँगा।",
+        "hi": "आपकी बात नोट कर ली है, लेकिन यह अभी पक्का नहीं हुआ है। पक्का होते ही यहीं संदेश भेजूँगा।",
         "ta": "குறித்துக்கொண்டேன், ஆனால் எங்கள் சிஸ்டம் இப்போது மெதுவாக உள்ளது. இன்னும் உறுதியாகவில்லை. உறுதியானதும் இங்கே சொல்கிறேன்.",
     },
     "already_booked": {
