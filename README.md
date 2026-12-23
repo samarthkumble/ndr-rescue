@@ -6,6 +6,12 @@ When a cash-on-delivery parcel cannot be delivered, this agent messages the cust
 
 Built for India AI Open 2026, Round 2, Forward Deployed Engineer (Build).
 
+| The desk's console | What the customer sees |
+|---|---|
+| ![Ops console: list of chats, one conversation, shipment details and timeline](docs/console.png) | ![Customer chat in Hinglish: asks for a discount, is refused, books tomorrow evening](docs/chat.png) |
+
+Screenshots are from a local run with a pretend TMS and made-up customers.
+
 ## Try it in two minutes
 
 1. On the home page, create a failed delivery. It is made in Dellivery's TMS sandbox.
