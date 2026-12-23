@@ -16,7 +16,7 @@ from .nlu import SLOT_WORDS, Understanding
 
 INTENTS = ["choose_time", "return_order", "never_ordered", "pay_online", "pay_cash", "no_money_now", "wait_no_day_given", "busy_now", "any_time_is_fine", "yes", "no", "wants_order", "asks_discount_or_refund",
            "abusive", "off_topic", "wants_human", "wrong_number", "already_delivered", "courier_never_came", "asks_about_order", "asks_who_we_are",
-           "stop_messages", "address_problem", "unclear"]
+           "stop_messages", "address_problem", "marked_delivered_but_not_received", "says_already_paid", "complains_about_courier", "unclear"]
 SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -100,7 +100,7 @@ def apply(u: Understanding, a: dict, today: date) -> Understanding:
     intent = a.get("intent")
     if intent not in INTENTS or intent == "unclear":
         return u
-    n = Understanding(text=u.text, lang=u.lang or a.get("language"), source="ai", note=u.note)
+    n = Understanding(text=u.text, lang=u.lang or a.get("language"), source="ai", note=u.note, trouble=u.trouble)
     days, slot = a.get("days_from_today"), a.get("slot")
     if intent in ("choose_time", "yes", "no", "wants_order", "pay_cash", "pay_online", "courier_never_came"):
         if isinstance(days, int) and 0 <= days <= 60:
@@ -120,6 +120,8 @@ def apply(u: Understanding, a: dict, today: date) -> Understanding:
     n.offtopic = intent == "off_topic"
     n.human, n.wrong_number = intent == "wants_human", intent == "wrong_number"
     n.already_got, n.fake_attempt = intent == "already_delivered", intent == "courier_never_came"
+    n.trouble = n.trouble or {"marked_delivered_but_not_received": "not_received", "says_already_paid": "paid",
+                              "complains_about_courier": "courier"}.get(intent)
     n.doubt = intent == "asks_who_we_are"
     n.ask_item = intent == "asks_about_order"
     n.stop = intent == "stop_messages"

@@ -45,6 +45,7 @@ class Understanding:
     wrong_number: bool = False
     already_got: bool = False
     fake_attempt: bool = False       # "nobody came": the courier may have marked it falsely
+    trouble: str | None = None       # not_received | paid | courier: a problem no booking can solve, see TROUBLE
     doubt: bool = False              # asks who we are or whether this is a scam
     ask_item: bool = False
     ask_amount: bool = False
@@ -61,7 +62,7 @@ class Understanding:
     def understood(self):
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
-                    or self.doubt or self.address_fine or self.house_no or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
+                    or self.doubt or self.trouble or self.address_fine or self.house_no or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
                     or self.wants_it or self.cash or self.no_cash or self.note or self.damaged or self.flexible or self.earliest or self.busy or self.elsewhere)
 
 
@@ -137,7 +138,7 @@ PROMISE = rx("discounts?", "refunds?", "cashback", "coupon\\w*", "\\d+ ?% ?(off)
 
 # --- outcomes -------------------------------------------------------------
 NEVER = re.compile(
-    r"(never|did ?n[o']?t|did not|have ?n[o']?t|not)\s+(\w+\s+)?(order\w*|book\w*|buy|bought|purchase\w*)"
+    r"(never|did ?n[o']?t|did not|have ?n[o']?t|not)\s+(\w+\s+)?(order\w*|book\w*|buy|bought|purchase\w*|placed? (this|that|any|the|an|it))"
     r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(mangaya|mangwaya)|mangaya\s+(hi\s+)?(nahi+n?|nhi)"
     r"|not my order|mera order (nahi+n?|nhi)|order (mera|hamara) (nahi+n?|nhi)|order मेरा नहीं|ऑर्डर मेरा नहीं|ஆர்டர் பண்ணது இல்ல|என் ஆர்டர் இல்ல"
     r"|ऑर्डर\s*(ही\s*)?नहीं|नहीं\s*(किया|मंगाया|मंगवाया)|ऑर्डर नहीं"
@@ -158,7 +159,8 @@ RETURN = re.compile(
     r"|wapa?s\s+(le|bhej|kar)\w*|mat\s+(lao|laana|bhejo)(?!\s+(message|msg))|(want to|will|wanna|i'll) refuse"
     r"|नहीं\s*चाहिए|नही\s*चाहिए|नहीं\s*लेना|जरूरत\s*नहीं|नहीं\s*जरूरत|zaroorat nahi|रद्द|वापस\s*(ले|भेज|कर)|कैंसल|कैंसिल"
     r"|வேண்டாம்|ரத்து|திருப்பி\s*(அனுப்ப|எடுத்து)|vendam|vendaam")
-NOT_CANCEL = re.compile(r"still (want|need) (it|this|my|the)|(did ?n[o']?t|never|not) (\w+ )?(refuse|reject)\w*|(mana|refuse) (nahi+n?|nhi)|मना नहीं|மறுக்க(வே)? ?(இல்ல|வில்லை)|"
+NOT_CANCEL = re.compile(r"(never|did ?n[o']?t|did not) (say|said|tell|told)\b.*(want|refuse|cancel|return|no\b)|(nahi+n?|nhi|kab) (bola|kaha)|(नहीं|कब) (कहा|बोला)|வேண்டா\S*\s+(\S+\s+)?சொல்ல(வே|ல)?\s*(இல்ல\S*)?|"
+                        r"still (want|need) (it|this|my|the)|(did ?n[o']?t|never|not) (\w+ )?(refuse|reject)\w*|(mana|refuse) (nahi+n?|nhi)|मना नहीं|மறுக்க(வே)? ?(இல்ல|வில்லை)|"
                         r"(do ?n[o']?t|do not|never|not to)\s+(cancel|return)|(cancel|return|wapa?s)\s+(mat|na|nahi+n?)"
                         r"|(रद्द|वापस|कैंसल|कैंसिल)\s*(मत|नहीं)|ரத்து\s*(செய்ய\s*)?(வேண்டாம்|செய்யாதீர்கள்)|திருப்பி\s*அனுப்ப\s*வேண்டாம்")
 ONLINE = rx("online", "upi", "g ?pay", "google pay", "phone ?pe", "paytm", "prepaid", "payment link", "pay link", "link bhej\\w*",
@@ -344,6 +346,13 @@ MARK_BEFORE = re.compile(r"(?:^|[,.]|\s)\s*(?:landmark|land mark|लैंडम
 MARK_AFTER = re.compile(r"(?:^|[,.;])\s*([^,.;।]+?)\s+(?:ke (?:paas|pass|saamne|samne|piche|peeche|bagal(?: mein)?)|के (?:पास|सामने|पीछे|बगल में)|அருகில்|அருகே|எதிரில்|பக்கத்தில்|பின்னால்)(?=[\s,.;।]|$)", re.I)
 
 
+WITH_COURIER = re.compile(r"(\w+ )?(wale|wala|wali|boy|man|guy|courier|driver|agent|executive|log|logo|logon|bhaiya|वाले|बॉय|कूरियर) (ke|के) (paas|pass|पास)", re.I)
+COURIER_HAD_NO = re.compile(r"(wale|wala|boy|man|guy|courier|driver|agent|he|वाले|बॉय|कूरियर)( (ke|के) (paas|pass|पास))? (\w+ )?((did ?n[o']?t|did not|had no|no) (have |accept |take )?(\w+ )?(upi|online|qr|gpay|paytm|card)|(upi|online|qr|gpay|paytm|यूपीआई|ऑनलाइन) (\w+ )?(nahi+n?|nhi|नहीं)( (tha|thi|hai|था|थी|है|liya|leta))?)", re.I)
+OPEN_HOURS = re.compile(r"(is |are )?(open|opens|closes?|closed|band|khula)( only)?( from| till| until| upto| up to| by| at| after)? ?\d{1,2}([:.]\d\d)?( ?(am|pm))?( (to|till|-) \d{1,2}( ?(am|pm))?)?", re.I)
+COME_THEN = re.compile(r"(^|[,;.]\s*|\s+and\s+|\s+so\s+)(please |pls |plz )?(come|send|deliver|bring)\b(?! (it )?(to|at))[^,.;]*", re.I)
+ONLY_PLACE = re.compile(r"(it is |it's |its |this is |that is |ye |yeh )?(my |our |the |mera |meri |mere )?(office|home|work|hostel|shop|college|flat|pg)( ka| ki)?( address| pata)?( hai)?", re.I)
+
+
 def find_pincode(raw):
     t = raw.translate(DIGITS)
     t = PHONE.sub(" ", t)                                  # phone numbers are not pincodes
@@ -368,6 +377,8 @@ def parse_address(raw, expecting=None):
     """Pull line1, landmark and pincode out of a free-text address. No AI involved."""
     pin, bad = find_pincode(raw)
     t = re.sub(r"\s+", " ", raw.translate(DIGITS)).strip()
+    t = OPEN_HOURS.sub(" ", WITH_COURIER.sub(" ", t))
+    t = COME_THEN.sub(lambda m: " " if has_time(m.group()) else m.group(), t).strip()
     parts = re.split(r"(?<=\w{3}[.!])\s+|(?<=।)\s*", t)
     while len(parts) > 1 and not re.search(r"\d", parts[0]) and any(re.search(r"\d", x) for x in parts[1:]):
         parts.pop(0)                                       # drop "The address is wrong." before the real address
@@ -392,15 +403,44 @@ def parse_address(raw, expecting=None):
     line = re.sub(rf"\s*,\s*({CITIES})$", "", line, flags=re.I)      # the city goes in its own field
     if expecting == "landmark" and not mark and line and len(line) > 2:
         mark, line = line, ""
-    if len(re.findall(r"\w", line)) < 2 or re.fullmatch(r"(sorry|sory|it is|is|hai|है|माफ कीजिए|माफ़ कीजिए|மன்னிக்கவும்|yes|no|and|,|\s)+", line, re.I):
+    if len(re.findall(r"\w", line)) < 2 or ONLY_PLACE.fullmatch(line) or re.fullmatch(r"(sorry|sory|it is|is|hai|है|माफ कीजिए|माफ़ कीजिए|மன்னிக்கவும்|yes|no|and|,|\s)+", line, re.I):
         line = ""
     return line or None, mark, pin, bad
 
 
-HUMAN = re.compile(r"(talk|speak|connect)\s+(me\s+)?(to|with)\s+(a |an |some|your |the |any )?(senior |supervisor|boss|human|person|agent|someone|executive|real|manager)|customer care|call me( back)?(?! before)|(?<![a-z])(human|agent|executive)(?![a-z])"
+# Problems that people describe in public reviews of Indian couriers (docs/complaints_sources.md)
+TROUBLE = {
+    "not_received": re.compile(r"(show\w*|mark\w*|say\w*|said|status|updated?)\b.{0,25}(?<!not )(?<![a-z])delivered|(?<!not )(?<![a-z])delivered (dikha|bata|bol|likh|show|mark|kar diya|ho gaya)\w*|(दिखा|बता|लिख)\S*.{0,20}डिलीवर्?ड|डिलीवर्?ड.{0,15}(दिखा|बता|लिख)|டெலிவர்(ட்|ி ஆ)\S*.{0,20}(காட்டு|வரல|கிடைக்கல)"
+                               r"|otp\b.{0,30}(took|taken|le li\w*|liya|gave|given|diya|de di\w*|shared?)|(took|taken|gave|given|shared?|liya|diya)\b.{0,20}\botp|(ओटीपी|otp).{0,20}(ले|दे|दिया|लिया)|(ஓடிபி|otp).{0,20}(வாங்|கொடு)"),
+    "paid": re.compile(r"(this|it|order|parcel|already)('?s| is| was)? (a |already )*(pre ?-?paid|paid)(?! (link|possible|option))|(i|i've|we|have|had|already)( have)?( already)? paid|prepaid (tha|thi|hai|order (hai|tha))|(paise|paisa|payment|pese) (\w+ )?(de di\w*|ho gay\w*|ho chuk\w*|kar di\w*|kar chuk\w*|done)"
+                       r"|(पैसे|पैसा|पेमेंट|भुगतान) (\S+ )?(दे|भर|कर|हो) (दि|चुक|गय)\S*|प्रीपेड (है|था)|(பணம்|காசு|பேமெண்ட்) (\S+ )?(கட்டி|பண்ணி|கொடுத்து)(ட்ட|விட்ட)\S*"),
+    "courier": re.compile(r"(?<![a-z])rude\w*|misbehav\w*|bad ?tam[ie]+z\w*|shout\w*|(ask\w*|told|tell\w*|want\w*|call\w*) (me|us) to (come|collect|pick|go|meet)|khud (aake|aa ?ke|aakar|aa ?kar|jaake|jaakar|ja ?kar) (le|lo|lena)|(refus\w*|not|n't|won'?t|nahi+n?|nhi)\b.{0,25}(upstairs|upar|come up|doorstep|to my door|to the door)"
+                          r"|(extra|zyada|jyada|more|50|100|200) (money|paise|paisa|charge|cash|amount|rs|rupees|rupaye)\b.{0,20}(ask|demand|maang|mang|took|liya|liye)|(ask\w*|demand\w*|maang\w*|mang\w*|took|charg\w*)\b.{0,15}(extra|more money|zyada|jyada|bribe|a tip)|(?<![a-z])complain\w*|shikaya?t"
+                          r"|बदतमीज|शिकायत|(एक्स्ट्रा|ज्यादा|अतिरिक्त) (पैसे|पैसा|रुपये|चार्ज).{0,15}(मांग|माँग|लिए)|(खुद|आप) आकर ले|(கூடுதல்|எக்ஸ்ட்ரா|அதிக|அதிகமா) (பணம்|காசு).{0,15}கேட்ட|புகார்|மரியாதை இல்ல|நீங்களே வந்து"),
+}
+PAST = re.compile(r"(?<![a-z])(came|called|missed call|marked|tried|was|were|did|closed)(?![a-z])|(aaya|aaye|aya|gaya|kiya|likha|bola|bheja) (tha|the)(?![a-z])|likh diya|(आया|आए|किया|लिखा) (था|थे)|लिख दिया|வந்தீங்க|வந்தார்|பண்ணீங்க")
+
+
+ASKS = re.compile(r"(?<![a-z])(come|send|bring|deliver|bhej\w*|bhijwa\w*|aana|aao|aaiye|aa ?jao|la ?do|laana|le ?aa\w*)(?![a-z])|भेज|आना|आइए|आओ|ला दो|अनुप्ப|அனுப்ப|கொண்டு|வாங்க")
+
+
+def drop_the_past(t):
+    """"You came at 10 at night. Come tomorrow morning": only the second part is a wish."""
+    parts = re.split(r"(?:[.!?;।\n]+|,)\s*", t)
+    timed = [p for p in parts if has_time(p)]
+    wishes = [p for p in timed if not PAST.search(p)]
+    if len(wishes) > 1:                                    # "send it on Friday, tomorrow is a wedding here"
+        days = {p: find_day(clean(p), date(2026, 1, 1))[0] for p in wishes}
+        asked = [p for p in wishes if days[p] and ASKS.search(p)]
+        if len(asked) == 1:
+            wishes = [p for p in wishes if p == asked[0] or not days[p] or days[p] == days[asked[0]]]
+    return " , ".join(p for p in parts if p not in timed or p in wishes) if wishes and len(wishes) < len(timed) else t
+
+
+HUMAN = re.compile(r"(real|actual|live) (person|human|agent|people)|give me (a |an |some )?(person|human|someone)|(no|not|n't want|stop|enough|without) (\w+ )?(a |the |this |your )?(bots?|robots?|machine|automated)(?![a-z])|(bots?|robots?|machine) (se|ko) (baat )?(nahi+n?|nhi)|बॉट|रोबोट|(talk|speak|connect)\s+(me\s+)?(to|with)\s+(a |an |some|your |the |any )?(senior |supervisor|boss|human|person|agent|someone|executive|real|manager)|customer care|call me( back)?(?! before)|(?<![a-z])(human|agent|executive)(?![a-z])"
                    r"|(kisi|insaan|agent) se baat|baat kar(ni|wa|a)|call karo(?! aane)|(किसी|इंसान|एजेंट) से बात|बात कर(नी|ा|वा)|மனிதர\S*|பேச வேண்டும்|பேசணும்|அழையுங்கள்")
 WRONG_NUMBER = re.compile(r"wrong (number|person)|not (my|the right) number|^(i am|i'm|this is) not (?!there|here|home|at|in|available|able|sure|going|interested)\w+\W*$|galat number|गलत नंबर|தவறான எண்|ராங் நம்பர்")
-GOT = re.compile(r"already (got|received|delivered)|(got|received) (it|the (parcel|order|package))( already| yesterday| today)?|mil (gaya|gya|chuka)|मिल (गया|चुका)|கிடைத்து?விட்டது|வந்துவிட்டது|வாங்கிவிட்டேன்")
+GOT = re.compile(r"already (got|received|delivered|picked|collected|taken)|(got|received) (it|the (parcel|order|package))( already| yesterday| today)?|mil (gaya|gya|chuka)|मिल (गया|चुका)|கிடைத்து?விட்டது|வந்துவிட்டது|வாங்கிவிட்டேன்")
 FAKE = re.compile(r"(no ?one|nobody|no body|did ?n[o']?t|never|no (delivery|courier|call))\s*(\w+\s+)?(came|come|called|call|visited|rang|reach\w*|attempt\w*)"
                   r"|(koi|courier|delivery boy)\s*(\w+\s*)?(nahi+n?|nhi)\s*(aaya|aya|aata)|(i was|main) (at )?home|ghar (pe|par) hi (tha|thi)|call (hi )?(nahi+n?|nhi) (aaya|aya|kiya)|jhoo?th|fake|lying"
                   r"|कोई (\S+ )?नहीं आया|घर (पर|पे) (ही )?(था|थी)|कॉल नहीं|झूठ|யாரும் வரவில்லை|வீட்டில்(தான்)? இருந்தேன்|யாரும் அழைக்கவில்லை")
@@ -429,6 +469,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.promise = bool(PROMISE.search(t))
     u.human, u.wrong_number, u.already_got = (bool(p.search(t)) for p in (HUMAN, WRONG_NUMBER, GOT))
     u.fake_attempt = bool(FAKE.search(t)) and not NOT_HOME.search(t)
+    u.trouble = next((k for k, p in TROUBLE.items() if p.search(t)), None)
     if m := NOTE.search(t):
         u.note = m.group(0)
 
@@ -439,17 +480,19 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     if u.promise and not u.never_ordered and re.search(r"if|do toh|to(h)? (le|lunga)|दो तो|கொடுத்தால்|phir|unless|then", t):
         u.rto = False                                      # "give a discount or I return it" is bargaining, not a decision
     lacks_cash = bool(CASH_LACK.search(t))
-    u.prepaid = bool(ONLINE.search(t)) and not NO_ONLINE.search(t) and not (u.rto and not lacks_cash)
+    pay = COURIER_HAD_NO.sub(" ", t)                        # "the courier had no UPI" says nothing about the customer
+    u.prepaid = bool(ONLINE.search(pay)) and not NO_ONLINE.search(pay) and not (u.rto and not lacks_cash)
+    u.prepaid = u.prepaid and u.trouble != "paid"
     u.no_cash = bool(NO_MONEY.search(t)) and not u.prepaid and not u.rto
-    u.cash = bool(CASH_WANT.search(t) or NO_ONLINE.search(t)) and not lacks_cash and not u.prepaid
+    u.cash = bool(CASH_WANT.search(t) or NO_ONLINE.search(pay)) and not lacks_cash and not u.prepaid
     u.damaged = bool(DAMAGED.search(t))
     u.wants_it = (bool(WANTS.search(t) or FAMILY_ORDER.search(t)) or not_cancel) and not u.rto
 
     # Address first: a pincode or house number must not be read as a date or a time.
     about_address = asked in ("address", "house", "landmark", "pincode") and not (u.rto or u.prepaid)
     pin, bad = find_pincode(raw)
-    u.address_talk = bool(ADDRESS_WORDS.search(t) or pin or bad) or about_address
-    dt = drop_refused_day(t)
+    u.address_talk = bool(ADDRESS_WORDS.search(WITH_COURIER.sub(" ", t)) or pin or bad) or about_address
+    dt = drop_refused_day(drop_the_past(t))
     u.address_fine = bool(ADDRESS_FINE.search(t)) and not re.search(r"wrong|galat|incorrect|not (correct|right)|गलत|தவறு|\d{2,}", t)
     if re.search(r"wrong|galat|incorrect|not \d", t) and not (pin or bad) and len(t.split()) <= 14 and (m := HOUSE_FIX.search(t)):
         u.house_no = m.group(1)
@@ -466,8 +509,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
             u.landmark = mark
         if u.line1:                                        # "2nd Cross", "Sector 12" are not dates
             dt = dt.replace(clean(u.line1), " ")
-        dt = STREET_NUMBER.sub(" ", dt)
 
+    dt = STREET_NUMBER.sub(" ", OPEN_HOURS.sub(" ", dt))   # "1st floor" and "open till 6" are not dates or wishes either
     u.day, far, n_days = find_day(dt, today)
     u.slot, slot_hits = find_slot(dt)
     u.flexible = bool(FLEXIBLE.search(t)) and not u.rto

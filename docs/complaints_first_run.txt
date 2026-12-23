@@ -1,0 +1,50 @@
+✗ X02 reattempt: visit should be ('2026-12-23', 'morning'), is None
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: Got one missed call at 10 at night and then you marked me unavailable. Come in the morning tomorrow | a: For Wed 23 Dec, is morning, afternoon or evening best? | c: yes | a: For Wed 23 Dec, is morning, afternoon or evening best?
+✗ X07 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: It is showing delivered but I did not receive anything | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ X08 desk: should have gone to the desk
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: app me delivered dikha raha hai par parcel mila hi nahi | a: Sorry, main samajh nahi paya.
+Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ X09 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: Your guy asked me to come 2 km and collect it myself. This is home delivery. Where do I complain | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ X11 reattempt: visit should be ('2026-12-23', 'afternoon'), is None
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). Our courier couldn't find your address. Please send the house number and street, a nearby landmark, and the 6-digit pincode. Reply STOP if you don't want messages. | c: It is my office address. Open only till 6, come on Wednesday afternoon | a: What is your 6-digit pincode? | c: yes | a: What is a well-known place near you, such as a shop, temple or school?
+✗ X12 reattempt: visit should be ('2026-12-24', 'morning'), is None
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: You came on Sunday when the office is closed. Come on a working day, Thursday before 12 | a: Which day should we come in the morning? We can come up to Fri 25 Dec, except Sunday. | c: ok | a: Which day should we come in the morning? We can come up to Fri 25 Dec, except Sunday.
+✗ X15 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: This is a prepaid order, why are you asking me for cash | a: Please check: pay ₹399 online instead of cash. Is this correct?
+✗ X16 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: The delivery man took the OTP but did not give me the parcel | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ X17 rto: status is NDR
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). It was not accepted at the door. Do you still want it? If yes, tell us a day and time. If not, we can return it. Reply STOP if you don't want messages. | c: I did not place this order. Some fake parcel of 599 came to my house | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday. | c: yes | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ X20 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: I don't want a bot reply, give me a real person | a: Please check: you don't want this order and we return it to Plum. Is this correct?
+✗ X24 prepaid: changed the address; payment mode is COD
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। पिछली बार नकद तैयार नहीं था। ऑनलाइन भुगतान करना चाहेंगे, या नकद के लिए किसी और दिन आएँ? संदेश नहीं चाहिए तो STOP लिखें। | c: delivery wale ke paas UPI nahi tha, link bhej do online kar deta hu | a: Please check karein: naya address 108, Civil Lines, delivery wale ke paas, Mumbai 400013. Kya ye sahi hai? | c: haan | a: Aapka address update ho gaya hai.
+Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ X25 reattempt: visit should be ('2026-12-23', 'morning'), is {'date': '2026-12-25', 'slot': 'morning'}
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). Our courier couldn't find your address. Please send the house number and street, a nearby landmark, and the 6-digit pincode. Reply STOP if you don't want messages. | c: My address is correct, your boy did not search properly. I live on 1st floor. Come tomorrow morning | a: We can only hold it for 3 days, up to Fri 25 Dec.
+Can we come on Fri 25 Dec, morning instead? | c: yes | a: Done. Delivery is booked for Fri 25 Dec, morning.
+Please keep ₹399 in cash ready.
+✗ X28 desk: should have gone to the desk
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: डिलीवरी वाले ने एक्स्ट्रा पैसे माँगे | a: माफ़ कीजिए, मैं समझ नहीं पाया।
+किस दिन आएँ, और सुबह, दोपहर या शाम? हम शुक्रवार 25 दिसंबर तक आ सकते हैं, रविवार छोड़कर।
+✗ X30 reattempt: visit should be ('2026-12-23', 'evening'), is None; status is RTO_CONFIRMED
+   a: வணக்கம் Asha, Dellivery-இலிருந்து உங்கள் Plum ஆர்டர் (Kurta, ₹399) பற்றி. டெலிவரியின் போது ஆர்டர் ஏற்கப்படவில்லை. இது வேண்டுமா? ஆம் என்றால் நாள், நேரம் சொல்லுங்கள். இல்லை என்றால் திருப்பி அனுப்புகிறோம். செய்திகள் வேண்டாம் என்றால் STOP என அனுப்புங்கள். | c: நான் வேண்டாம்னு சொல்லவே இல்ல, நாளைக்கு சாயங்காலம் கொண்டு வாங்க | a: சரிபாருங்கள்: இந்த ஆர்டர் வேண்டாம், Plum-க்கு திருப்பி அனுப்புகிறோம். இது சரியா? | c: சரி | a: முடிந்தது. இந்த ஆர்டரை Plum-க்கு திருப்பி அனுப்புகிறோம். நீங்கள் எதுவும் செய்ய வேண்டாம்.
+✗ X32 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: It is a heavy item and he refused to bring it upstairs | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+address_update             1/1
+desk                       1/9
+language en                8/19
+language hi                2/3
+language hinglish          6/8
+language ta                1/2
+prepaid                    0/1
+reattempt                  14/19
+rto                        1/2
+ALL                        17/32 = 53.1%
+AI calls: 0 in 0 conversations, 0 tokens in, 0 out

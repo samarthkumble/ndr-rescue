@@ -188,6 +188,10 @@ def on_message(t: Turn, text: str) -> list[str]:
         t.set(stage="closed", outcome="wrong_number", asked=None, plan={})
         t.attention("Wrong number: find another way to reach the customer")
         return t.replies
+    if u.trouble == "not_received" and not t.booked():
+        return to_desk(t, "Customer says it was marked delivered or the OTP was taken, but the parcel never came")
+    if u.trouble == "paid":
+        return to_desk(t, "Customer says it is already paid: check before anyone asks for cash")
     if u.already_got and not u.damaged:
         return to_desk(t, "Customer says it was already delivered")
     if u.human:
@@ -211,6 +215,9 @@ def on_message(t: Turn, text: str) -> list[str]:
     if u.fake_attempt:
         t.say("sorry_missed")
         t.attention("Customer says the courier never came")
+    elif u.trouble == "courier":
+        t.say("sorry_missed")
+        t.attention("Customer complains about the courier")
     if u.damaged:
         t.say("sorry_damaged")
         t.attention("Customer says the parcel was damaged")
@@ -318,7 +325,7 @@ def said_again(plan, u):
 
 def describe(u):
     """What we understood, without any personal detail."""
-    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "address_fine", "damaged", "fake_attempt") if getattr(u, k)]
+    names = [k for k in ("stop", "abuse", "promise", "rto", "prepaid", "cash", "no_cash", "yes", "no", "offtopic", "human", "doubt", "address_fine", "damaged", "fake_attempt") if getattr(u, k)] + ([f"trouble: {u.trouble}"] if u.trouble else [])
     if u.day:
         names.append(str(u.day))
     names += [x for x in (u.slot,) if x] + (["address"] if (u.line1 or u.landmark or u.pincode or u.bad_pincode) else [])
