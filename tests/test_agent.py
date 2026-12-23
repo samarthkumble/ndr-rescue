@@ -467,3 +467,39 @@ def test_new_address_after_booking_that_we_do_not_serve():
     assert "don't deliver to 700001" in c.say("700001")
     assert "our team" in c.say("thanks")
     assert c.bookings() == 1 and c.conv["attention"]
+
+
+# -- 23 Dec: what sounded robotic when Samarth chatted on his phone ---------
+def test_hello_is_not_misunderstood():
+    c = Chat()
+    out = c.say("Hello")
+    assert "understand" not in out and "Which day" in out
+
+
+def test_earliest_gets_an_offer_and_not_the_same_question_again():
+    for i, text in enumerate(("When is it possible", "When is it possible earliest", "asap", "jaldi bhejo", "when can you come")):
+        c = Chat(awb=f"E{i}")
+        out = c.say(text)
+        assert "22 Dec" in out and ("earliest" in out or "sabse jaldi" in out), (text, out)
+        c.say("yes")
+        assert c.bookings() == 1
+
+
+def test_a_complaint_just_before_yes_does_not_end_the_chat():
+    c = Chat()
+    c.say("Tomorrow morning")
+    out = c.say("This is the worst service evr")
+    assert "Sorry" in out and "Is this correct?" in out and c.conv["attention"]
+    c.say("yes")
+    assert c.bookings() == 1
+    d = Chat(awb="A2")
+    d.say("Tomorrow morning")
+    d.say("you idiots, worst service")
+    assert d.conv["outcome"] == "close_politely"
+
+
+def test_kannada_as_people_spell_it():
+    c = Chat()
+    assert "23 Dec, evening" in c.say("Nale sanje kalsi")
+    c.say("Hodu")
+    assert c.bookings() == 1

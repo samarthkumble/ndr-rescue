@@ -27,6 +27,7 @@ class Understanding:
     cash: bool = False               # wants to stay on cash
     damaged: bool = False            # the parcel was open, torn or broken at the door
     flexible: bool = False           # any time is fine
+    earliest: bool = False           # "when is the earliest you can come?"
     busy: bool = False               # cannot talk right now
     elsewhere: bool = False          # wants it at another address, not given yet
     no_cash: bool = False            # has no money now, or asks us to wait without naming a day
@@ -61,7 +62,7 @@ class Understanding:
         return bool(self.has_action() or self.yes or self.no or self.stop or self.abuse or self.promise
                     or self.human or self.wrong_number or self.already_got or self.fake_attempt
                     or self.doubt or self.address_fine or self.house_no or self.ask_item or self.ask_amount or self.ask_when or self.offtopic
-                    or self.wants_it or self.cash or self.no_cash or self.note or self.damaged or self.flexible or self.busy or self.elsewhere)
+                    or self.wants_it or self.cash or self.no_cash or self.note or self.damaged or self.flexible or self.earliest or self.busy or self.elsewhere)
 
 
 def clean(text: str) -> str:
@@ -90,7 +91,7 @@ TANGLISH = rx("naalai\\w*", "nalaik\\w*", "venum", "vendam", "vendaam", "illai?"
               "mathiyam", "maalai\\w*", "innaik\\w*", "anuppunga", "vaanga", "enna", "evlo", "panam", "podhum")
 ENGLISH = rx("pl[sz]", "dlvr\\w*", "2morrow", "2moro", "tmrw?", "b4", "the", "is", "it", "please", "tomorrow", "today", "deliver\\w*", "address", "want", "not", "my", "i", "you", "yes",
              "correct", "order\\w*", "sorry", "send", "what", "can", "will", "after", "home", "near", "come", "house", "no")
-KANNADA = rx("naale", "naalege", "naadiddu", "nadiddu", "sanje", "beligge", "belagge", "madhyahna", "houdu", "howdu", "haudu", "beku", "beda", "kodi", "banni", "[\u0C80-\u0CFF]+")
+KANNADA = rx("naale", "nale", "naalege", "hodu", "kalsi", "naadiddu", "nadiddu", "sanje", "beligge", "belagge", "madhyahna", "houdu", "howdu", "haudu", "beku", "beda", "kodi", "banni", "[\u0C80-\u0CFF]+")
 NEUTRAL = rx("ok", "okay", "stop", "upi", "cod", "k")
 
 
@@ -183,7 +184,7 @@ WANTS = re.compile(r"i want it|i (do |still )?want|i need it|yes i want|still ne
 YES = re.compile(r"^(yes+|yeah+|yep+|yup+|ya+|yea|ok+|okay+|k+|sure|correct|right|confirm\w*|done|perfect|fine|good|great|agreed|proceed|y|👍|👌|✅"
                  r"|ha+n+|ha+|haa+n?|hn|hnn|hnji|ji|hanji|haanji|sahi|theek|thee?k|thik|bilkul|pakka|zaroor|kar do|kardo"
                  r"|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|पक्का|कर दो"
-                 r"|ஆம்|ஆமா\S*|சரி\S*|ஓகே|aama+|sari|saringa|houdu|howdu|haudu|ಹೌದು|ಸರಿ)(?![a-z\u0900-\u097F])|(that'?s|it is|this is|all) (correct|right|fine|good)|sahi hai|theek hai|thik hai"
+                 r"|ஆம்|ஆமா\S*|சரி\S*|ஓகே|aama+|sari|saringa|hou?du|howdu|haudu|ಹೌದು|ಸರಿ)(?![a-z\u0900-\u097F])|(that'?s|it is|this is|all) (correct|right|fine|good)|sahi hai|theek hai|thik hai"
                  r"|सही है|ठीक है|சரியா|சரி$")
 NO = re.compile(r"^(no|nope|nah|not correct|wrong|incorrect|nahi+n?|nhi|na|galat|mat|नहीं|नही|गलत|ना|இல்லை|illa\w*|தவறு|வேண்டாம்)(?![a-z])"
                 r"|not (right|correct)|galat hai|गलत है|sahi nahi|सही नहीं|not that|சரியில்லை")
@@ -194,6 +195,23 @@ AWAY = re.compile(r"(will not|won ?'?t|will n[o']?t|wont|not going to|can ?'?t|c
 
 
 LEAVE_IT = re.compile(r"never ?mind|(leave|forget) (it|that)|let it be|no need|not needed|rehne do|rahne do|chh?od(o| do)|zaroorat nahi|रहने दो|छोड़ो|ज़रूरत नहीं|வேண்டாம் விடு|பரவாயில்லை")
+
+
+EARLIEST = re.compile(r"earliest|soonest|as soon as|(?<![a-z])asap(?![a-z])|when (is it|is that|can (you|u|it|i)|it is|its) (be )?(possible|come|deliver|get|earliest)|how (soon|fast)|jald[ia] (se jaldi|bhej|la|de|aa|kar)|jitni jaldi|kab (tak )?(aa|bhej|la|de) sak"
+                      r"|जल्द से जल्द|जल्दी (भेज|ला|दे|आ)|कब (तक )?(आ|भेज|ला|दे) सक|சீக்கிரம்|எப்போ(து)? வர முடியும்")
+GREETING = re.compile(r"\W*(hi+|hey+|hello+|helo|hlo|hloo+|hii+|namaste|namaskar\w*|vanakkam|good (morning|afternoon|evening)|नमस्ते|नमस्कार|हेलो|हैलो|வணக்கம்|ஹலோ|ನಮಸ್ಕಾರ)( (sir|madam|bhai|bro|ji|there))?\W*")
+COMPLAINT = re.compile(r"(worst|pathetic|useless|horrible|terrible|bekaar|bakwas|ghatiya|बेकार|घटिया)\s+(\S+\s+)?(service|servic|delivery|experience|company|सर्विस|सेवा)")
+INSULT = re.compile(r"idiot|stupid|fool|moron|bastard|shit|fuck|hell|pagal|kutt|kamin|harami|saal|gadh|पागल|कुत्त|कमीन|हरामी|साल|गधे")
+
+
+def is_greeting(text):
+    return bool(GREETING.fullmatch(clean(text)))
+
+
+def is_complaint(text):
+    """Unhappy with the service, but not insulting anyone."""
+    t = clean(text)
+    return bool(COMPLAINT.search(t)) and not INSULT.search(t)
 
 
 def is_thanks(text):
@@ -210,7 +228,7 @@ WEEKDAYS = [rx("mon(day)?", "somwar", "सोमवार", "திங்கள�
 DAY_AFTER = rx("day aft\\w*( tomm?or+ow| tmrw?| tom)?", "parson?", "parsu", "after tomorrow", "naadiddu", "nadiddu", "ನಾಡಿದ್ದು", "(in|after) (2|two) days", "(2|two) days (later|from now)", "2 din( baad| mein| me)?", "do din( baad| mein| me)?",
                "परसों", "परसो", "दो दिन", "2 दिन", "நாளை மறுநாள்", "நாளன்னைக்கு", "நாளை மறு", "naalai marunaal", "2 நாள்", "இரண்டு நாள்")
 THREE = rx("(in|after) (3|three) days", "3 din( baad| mein| me)?", "teen din( baad| mein| me)?", "तीन दिन", "3 दिन", "3 நாள்", "மூன்று நாள்", "tarso", "tarson", "नरसों")
-TOMORROW = rx("tomm?or+ow", "tomoro", "2moro", "2morrow", "tmrw?", "tmr", "tom", "kal", "next day", "naale", "naalege", "ನಾಳೆ", "कल", "நாளை\\S*", "நாளைக்கு", "naalaik\\w*", "nalaik\\w*", "naalai")
+TOMORROW = rx("tomm?or+ow", "tomoro", "2moro", "2morrow", "tmrw?", "tmr", "tom", "kal", "next day", "naale", "naalege", "nale(?! (ke|ki|ka|pe|par|wal[aie]))", "ನಾಳೆ", "कल", "நாளை\\S*", "நாளைக்கு", "naalaik\\w*", "nalaik\\w*", "naalai")
 TODAY = rx("today", "tonight", "aaj", "abhi bhej\\w*", "right now", "आज", "இன்று", "இன்னைக்கு", "innaik\\w*")
 FAR = rx("next week", "agle hafte", "agle week", "after (a |1 |one )?week", "next month", "(4|5|6|7|8|9|10|four|five|six|seven|ten) (days|din|दिन|நாள்)",
          "ek hafte", "अगले हफ्ते", "अगले सप्ताह", "अगले महीने", "அடுத்த வாரம்", "அடுத்த மாதம்", "agle mahine")
@@ -453,6 +471,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.day, far, n_days = find_day(dt, today)
     u.slot, slot_hits = find_slot(dt)
     u.flexible = bool(FLEXIBLE.search(t)) and not u.rto
+    u.earliest = bool(EARLIEST.search(t)) and not u.rto and not u.day
     u.extra = {"too_far": far, "days": n_days, "slots": len(slot_hits)}
 
     u.yes = bool(YES.search(t)) and not NO.search(t)

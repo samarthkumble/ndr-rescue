@@ -176,6 +176,12 @@ T = {
         "hi": "वह दिन निकल चुका है।",
         "ta": "அந்த நாள் கடந்துவிட்டது.",
     },
+    "earliest": {
+        "en": "The earliest we can come is {day}, {slot}.",
+        "hinglish": "Hum sabse jaldi {day} ko {slot} mein aa sakte hain.",
+        "hi": "हम सबसे जल्दी {day} को {slot} में आ सकते हैं।",
+        "ta": "நாங்கள் சீக்கிரமாக வரக்கூடியது {day}, {slot}.",
+    },
     "offer": {
         "en": "Can we come on {day}, {slot} instead?",
         "hinglish": "Kya hum {day} ko {slot} mein aa sakte hain?",

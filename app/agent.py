@@ -172,7 +172,7 @@ def on_message(t: Turn, text: str) -> list[str]:
     if c["stage"] == "human" and not c["human_by"] and c["outcome"] == "no_reply":
         t.set(stage="open", outcome=None, attention=None)   # late, but they answered: no person has started yet
     u = nlu.understand(text, t.now.date(), c["asked"])
-    if nlu.needs_ai(u) and c["stage"] != "human" and not (c["stage"] == "resolved" and nlu.is_thanks(text)):
+    if nlu.needs_ai(u) and c["stage"] != "human" and not nlu.is_greeting(text) and not (c["stage"] == "resolved" and nlu.is_thanks(text)):
         u = llm.refine(u, c, t.now.date())
     if u.lang and u.lang in t.brand.get("languages", ("en", "hinglish", "hi", "ta")):
         c["lang"] = u.lang
@@ -192,6 +192,11 @@ def on_message(t: Turn, text: str) -> list[str]:
         return to_desk(t, "Customer says it was already delivered")
     if u.human:
         return to_desk(t, "Customer asked for a person")
+    if u.abuse and not u.has_action() and c["stage"] == "confirming" and nlu.is_complaint(text):
+        t.say("sorry_missed")                              # one yes away from a visit: apologise, do not hang up
+        t.attention("Customer complained about the service")
+        read_back(t)
+        return t.replies
     if u.abuse and not u.has_action() and not (u.yes and c["stage"] == "confirming"):
         if c["outcome"] != "close_politely":
             t.say("close_polite")
@@ -248,7 +253,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         return t.replies
     if c["stage"] == "resolved" and not changed:
         return after_booking(t, u, text)
-    if not changed and not t.replies and not (u.elsewhere or u.house_no or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
+    if not changed and not t.replies and not (u.elsewhere or u.house_no or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when or nlu.is_greeting(text)):
         t.say("unclear")
         c["plan"]["unclear"] = c["plan"].get("unclear", 0) + 1
         if c["plan"]["unclear"] >= 3:
@@ -273,6 +278,9 @@ def fill_in(t: Turn, u, text):
         u.slot = u.slot or p.get("slot") or "evening"
         if not (u.day or p.get("day")):
             u.day = dates.next_ok(t.now.date() + timedelta(days=1), u.slot, t.now)
+    if u.earliest and not t.booked() and not u.day and c["outcome"] != "rto":
+        u.day, u.slot = dates.earliest(t.now, u.slot)
+        t.say("earliest", day=day_text(u.day, c["lang"]), slot=slot_text(u.slot, c["lang"]))
     if u.house_no and a is None:                          # keep the street, change only the number
         old = t.ndr["address"]
         line = re.sub(r"\d+\w*", u.house_no, old.get("line1") or "", count=1)
@@ -399,7 +407,7 @@ def after_booking(t: Turn, u, text):
         return t.replies
 
     def desk(why):
-        t.say("change_by_team")
+        t.say("to_team" if returned else "change_by_team")
         t.attention(why)
         return t.replies
 
@@ -454,7 +462,7 @@ def after_booking(t: Turn, u, text):
     if u.no:
         t.say("what_change")
         return t.replies
-    if u.ask_when or u.wants_it:
+    if u.ask_when or u.wants_it or u.earliest or nlu.is_greeting(text):
         return still_booked()
     if u.yes or u.cash or u.address_fine:
         t.say("you_are_welcome")

@@ -25,6 +25,14 @@ def problem(day: date, slot: str | None, now: datetime) -> str | None:
     return None
 
 
+def earliest(now: datetime, slot: str | None = None) -> tuple[date, str]:
+    """The first visit we can still offer."""
+    for i in range(config.MAX_DAYS_AHEAD + 1):
+        for s in [slot] if slot else SLOTS:
+            if problem(now.date() + timedelta(days=i), s, now) is None:
+                return now.date() + timedelta(days=i), s
+
+
 def next_ok(day: date, slot: str | None, now: datetime) -> date:
     """The closest day we can offer instead: later if possible, otherwise earlier."""
     today = now.date()
