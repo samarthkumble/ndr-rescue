@@ -39,6 +39,8 @@ The third run also found a serious bug: a second chat on a parcel that already h
 
 The samples were used while building, so 300 of 300 only shows that nothing broke. **The unseen first tries are the honest numbers.** We wrote those chats ourselves and committed the second, third and fourth sets before running them. In two of the four first runs, one of the misses is a pincode the TMS really does not serve. After each first run we fixed what failed, so those sets are no longer unseen.
 
+**Found by hand on a phone, 23 Dec:** a customer sent a new address after the visit was booked, and the agent answered "You're all set", so the courier would have gone to the old house. None of our sets had a message after the booking. Now only a thank-you or a yes gets that reply. A new address is collected and saved, "I won't be home" goes to the desk, and anything unclear is never called done.
+
 Not measured: RTO rate and re-attempt success. The sandbox never delivers a parcel, so only a pilot can show them.
 
 ## How it works

@@ -172,7 +172,7 @@ def on_message(t: Turn, text: str) -> list[str]:
     if c["stage"] == "human" and not c["human_by"] and c["outcome"] == "no_reply":
         t.set(stage="open", outcome=None, attention=None)   # late, but they answered: no person has started yet
     u = nlu.understand(text, t.now.date(), c["asked"])
-    if nlu.needs_ai(u) and c["stage"] != "human":
+    if nlu.needs_ai(u) and c["stage"] != "human" and not (c["stage"] == "resolved" and nlu.is_thanks(text)):
         u = llm.refine(u, c, t.now.date())
     if u.lang and u.lang in t.brand.get("languages", ("en", "hinglish", "hi", "ta")):
         c["lang"] = u.lang
@@ -247,9 +247,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         t.set(asked="pay_or_day", stage="needs_slot" if c["stage"] == "needs_slot" else "open")
         return t.replies
     if c["stage"] == "resolved" and not changed:
-        if not t.replies:
-            t.say("you_are_welcome")
-        return t.replies
+        return after_booking(t, u, text)
     if not changed and not t.replies and not (u.elsewhere or u.house_no or u.yes or u.no or u.wants_it or u.cash or u.address_fine or u.ask_when):
         t.say("unclear")
         c["plan"]["unclear"] = c["plan"].get("unclear", 0) + 1
@@ -335,9 +333,9 @@ def update_plan(t: Turn, u):
     if u.rto:
         return False
     wants_visit = u.day or u.slot
-    if wants_visit and (t.booked() or c["outcome"] == "rto"):
-        return ask_change(t, u)
     has_address = u.line1 or u.landmark or u.pincode or u.bad_pincode
+    if wants_visit and t.booked() or c["outcome"] == "rto" and (wants_visit or has_address or u.prepaid):
+        return ask_change(t, u)
     if not (wants_visit or has_address or u.prepaid or (u.cash and p.get("prepaid"))):
         return False
     p.pop("rto", None)
@@ -382,6 +380,83 @@ def ask_change(t: Turn, u):
     t.say("change_by_team")
     t.attention(f"Wants to change a finished order: {u.day or ''} {u.slot or ''}".strip())
     return None
+
+
+NEW_ADDRESS = "Wants another address for the booked visit, not finished yet"
+
+
+def after_booking(t: Turn, u, text):
+    """The order is settled but the customer is still writing. "You're all set" is only for thanks and yes:
+    anything else must be acted on, passed to the desk, or honestly not understood."""
+    p, c = t.plan, t.c
+    returned, a = c["outcome"] == "rto", p.get("address")
+
+    def still_booked():
+        if c["visit"]:
+            t.say("already_booked", day=day_text(date.fromisoformat(c["visit"]["date"]), c["lang"]), slot=slot_text(c["visit"]["slot"], c["lang"]))
+        else:
+            t.say("you_are_welcome")
+        return t.replies
+
+    def desk(why):
+        t.say("change_by_team")
+        t.attention(why)
+        return t.replies
+
+    def not_understood(again):
+        p["unclear"] = p.get("unclear", 0) + 1
+        if p["unclear"] >= 2:
+            t.replies.clear()
+            return to_desk(t, "The agent could not understand the customer after the booking")
+        t.say("unclear")
+        return again()
+
+    if a is not None:                                      # in the middle of giving a new address
+        if u.address_fine or (not a and (u.no or nlu.is_thanks(text))):
+            p.pop("address")                               # changed their mind: the old address stays
+            t.set(asked=None, attention=None if c["attention"] == NEW_ADDRESS else c["attention"])
+            return still_booked()
+        if not a and not u.elsewhere and c["asked"] == "address":
+            return not_understood(lambda: advance(t, u) or t.replies)
+        if not c["attention"]:
+            t.attention(NEW_ADDRESS)                       # if they go silent now, the courier has the old address
+        advance(t, u)
+        return t.replies
+    if u.address_talk and not u.address_fine and "?" not in text:
+        if returned:
+            return desk("Wrote about the address of a returned order")
+        if not t.allowed("address"):
+            return to_desk(t, "Wants to change the address, but this brand does not allow it")
+        p["address"] = {}
+        t.attention(NEW_ADDRESS)
+        advance(t, u)
+        return t.replies
+    if u.note:                                             # too late to put it on the booking, a person can still tell the courier
+        t.attention("Note for the courier, written after the booking")
+        return t.replies
+    if t.replies:                                          # already answered: discount, scam question, what is in it
+        return t.replies
+    if returned and (u.wants_it or u.no):
+        return desk("Wants the returned order after all")
+    if nlu.is_thanks(text):
+        t.say("you_are_welcome")
+        return t.replies
+    if u.busy or nlu.AWAY.search(nlu.clean(text)):
+        return desk("May not be there for the booked visit")
+    if u.no_cash:
+        if not t.allowed("prepaid"):
+            return desk("Has no cash for the booked visit")
+        t.say("no_cash_now")
+        return t.replies
+    if u.no:
+        t.say("what_change")
+        return t.replies
+    if u.ask_when or u.wants_it:
+        return still_booked()
+    if u.yes or u.cash or u.address_fine:
+        t.say("you_are_welcome")
+        return t.replies
+    return not_understood(still_booked)
 
 
 def advance(t: Turn, u=None):
@@ -583,6 +658,8 @@ def after_writes(t: Turn, done):
         return
     if "address" in actions:
         t.set(outcome=c["outcome"] if t.booked() else "address_update")
+        if c["attention"] == NEW_ADDRESS:
+            t.set(attention=None)
         t.say("done_address")
     if "prepaid" in actions:
         t.set(outcome=c["outcome"] if t.booked() else "prepaid")

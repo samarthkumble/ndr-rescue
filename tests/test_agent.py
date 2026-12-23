@@ -395,3 +395,60 @@ def test_corrections_and_early(text, slot):
     c = Chat()
     c.say(text, "yess")
     assert c.ship["next_attempt"] == {"date": "2026-12-23", "slot": slot}
+
+
+def booked(awb="A1"):
+    c = Chat(awb=awb)
+    c.say("tomorrow morning", "yes")
+    assert c.bookings() == 1
+    return c
+
+
+def test_new_address_after_the_booking_is_not_ignored():
+    """Found by Samarth on his phone: the agent said "You're all set" and the courier kept the old address."""
+    c = booked()
+    assert "house number" in c.say("Address vindhya block ashok") and c.conv["attention"]
+    assert "pincode" in c.say("Ashok nagra basanavdgudi bangalore")
+    c.say("560004")
+    assert "correct" in c.say("near bull temple")
+    out = c.say("yes")
+    assert "updated" in out and c.ship["address"]["pincode"] == "560004"
+    assert c.bookings() == 1 and c.conv["stage"] == "resolved" and c.conv["attention"] is None and c.conv["rescued_at"]
+
+
+def test_customer_drops_the_new_address():
+    c = booked()
+    old = dict(c.ship["address"])
+    c.say("my address is changed")
+    assert "already booked" in c.say("no leave it")
+    assert c.ship["address"] == old and c.conv["attention"] is None
+
+
+def test_all_set_is_only_said_to_thanks_and_yes():
+    for i, text in enumerate(("ok thanks", "thank you so much", "👍", "ok", "dhanyawad")):
+        out = booked(f"T{i}").say(text)
+        assert "all set" in out or "Sab ho gaya" in out, (text, out)
+    for i, text in enumerate(("send to office", "my address is changed", "I will not be home", "i am busy", "no money now", "when will it come",
+                 "no", "blue mango seven", "call me before coming", "ghar pe nahi rahunga")):
+        out = booked(f"N{i}").say(text)
+        assert out and "all set" not in out and "Sab ho gaya" not in out, (text, out)
+
+
+def test_not_home_for_the_booked_visit_goes_to_the_desk():
+    c = booked()
+    c.say("I will not be home")
+    assert c.conv["attention"] and c.bookings() == 1
+
+
+def test_unclear_twice_after_the_booking_goes_to_the_desk():
+    c = booked()
+    assert "already booked" in c.say("blue mango seven")
+    c.say("mango blue")
+    assert c.conv["stage"] == "human" and c.conv["rescued_at"]
+
+
+def test_returned_order_wanted_again_goes_to_the_desk():
+    for i, text in enumerate(("no wait i want it", "new address: 14 rose villa, 560004")):
+        c = Chat("CUSTOMER_REFUSED", awb=f"R{i}")
+        c.say("return it", "yes")
+        assert "all set" not in c.say(text) and c.conv["attention"] and c.ship["status"] == "RTO_CONFIRMED"

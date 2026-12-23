@@ -188,6 +188,20 @@ YES = re.compile(r"^(yes+|yeah+|yep+|yup+|ya+|yea|ok+|okay+|k+|sure|correct|righ
 NO = re.compile(r"^(no|nope|nah|not correct|wrong|incorrect|nahi+n?|nhi|na|galat|mat|नहीं|नही|गलत|ना|இல்லை|illa\w*|தவறு|வேண்டாம்)(?![a-z])"
                 r"|not (right|correct)|galat hai|गलत है|sahi nahi|सही नहीं|not that|சரியில்லை")
 
+THANKS = re.compile(r"thank|thanx|thnx|\bthn?ks?\b|\bty\b|\btq\b|dhanya?wa?a?d|shukriya|nandri|dhanyavada|see you|\bbye\b|धन्यवाद|शुक्रिया|நன்றி|ಧನ್ಯವಾದ")
+AWAY = re.compile(r"(will not|won ?'?t|will n[o']?t|wont|not going to|can ?'?t|cannot|may not|not) be (at |in |my )*(home|there|available|around|in town|free)|(not|out of) (at home|home|town|station)"
+                  r"|(ghar|room|office)( (pe|par|me|mein))? (nahi+n?|nhi)|nahi+n? (rahunga|rahungi|rahenge|hounga|milunga|milungi)|(घर|यहाँ)( पर| पे)? नहीं|नहीं (रहूँ|रहूं|मिलूँ|मिलूं)गा?|வீட்டில் இருக்க மாட்ட|வீட்டில் இல்ல")
+
+
+LEAVE_IT = re.compile(r"never ?mind|(leave|forget) (it|that)|let it be|no need|not needed|rehne do|rahne do|chh?od(o| do)|zaroorat nahi|रहने दो|छोड़ो|ज़रूरत नहीं|வேண்டாம் விடு|பரவாயில்லை")
+
+
+def is_thanks(text):
+    """A short thank-you, or only an emoji or a dot: nothing to act on."""
+    t = clean(text)
+    return not re.search(r"\w", t) or (len(t.split()) <= 6 and bool(THANKS.search(t)))
+
+
 # --- day and slot ---------------------------------------------------------
 WEEKDAYS = [rx("mon(day)?", "somwar", "सोमवार", "திங்கள்\\S*", "திங்கட்\\S*"), rx("tue(s|sday)?", "mangalwar", "मंगलवार", "செவ்வாய்\\S*"),
             rx("wed(nesday)?", "budhwar", "बुधवार", "புதன்\\S*"), rx("thu(rs?|rsday)?", "guruwar", "गुरुवार", "बृहस्पतिवार", "வியாழ\\S*"),
@@ -426,7 +440,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
         line, mark, u.pincode, u.bad_pincode = parse_address(raw, asked)
         dt = re.sub(r"\d{4,}", " ", dt)
         talks_house = bool(line and re.search(r"\d", line)) or asked in ("address", "house")
-        if line and talks_house and not (u.yes or YES.fullmatch(clean(line)) or NO.fullmatch(clean(line))):
+        if line and talks_house and not (LEAVE_IT.search(t) and not re.search(r"\d", line)) and not (u.yes or YES.fullmatch(clean(line)) or NO.fullmatch(clean(line))):
             line_day, _, n = find_day(clean(line), today)
             if not (n and len(line.split()) <= 6 and not re.search(r"\d", line)):
                 u.line1 = line
@@ -442,6 +456,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.extra = {"too_far": far, "days": n_days, "slots": len(slot_hits)}
 
     u.yes = bool(YES.search(t)) and not NO.search(t)
+    if asked in ("address", "house") and LEAVE_IT.search(t) and not u.line1:
+        u.address_fine = True                              # "no, leave it": the old address stays
     u.no = bool(NO.search(t)) and not (u.day or u.slot or u.line1 or u.pincode) and not u.prepaid
     u.ask_item, u.ask_amount = bool(ITEM.search(t)), bool(AMOUNT.search(t))
     u.elsewhere = bool(ELSEWHERE.search(t)) and not (u.line1 or u.pincode)
