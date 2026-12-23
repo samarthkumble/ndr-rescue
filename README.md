@@ -31,6 +31,8 @@ Screenshots are from a local run with a pretend TMS and made-up customers.
 | Difficult customers, live (angry, joking, half sentences, changing their mind), first try | second round 19 of 22 handled well, by our own reading | every fault is now a test in `tests/test_agent.py` |
 | Voice call in 17 situations (no voice, blocked microphone, a lone "yes" that gets lost) | 17 of 17 end in one correct booking, with a pretend voice and microphone | `python tests/browser/call_page.py` |
 | **Fourth unseen set**, live, after all the fixes above, first try | **44 of 50 (88%)** | [first run](docs/heldout4_first_run.txt) |
+| **Situations from public courier complaints**, rules only, first try | **17 of 32 (53%)** | [first run](docs/complaints_first_run.txt), [sources](docs/complaints_sources.md) |
+| Same situations in other words, after fixing the causes, first try | rules only 15 of 25 (60%), **live with Gemini 22 of 25 (88%)** | [first run](docs/complaints2_first_run.txt) |
 | Double bookings when answers are lost | plain retrying client 31 of 97, ours 0 | `python -m eval.attack` |
 | Pressure and trick messages | 20 of 20, no promise and no change | `python -m eval.attack` |
 | Reply time on the live app | median 0.2 seconds one chat at a time, 0.8 with six at once. Then 1 in 10 waited over 44 seconds for the TMS limit | second and third unseen sets |
@@ -40,6 +42,8 @@ The third run also found a serious bug: a second chat on a parcel that already h
 The samples were used while building, so 300 of 300 only shows that nothing broke. **The unseen first tries are the honest numbers.** We wrote those chats ourselves and committed the second, third and fourth sets before running them. In two of the four first runs, one of the misses is a pincode the TMS really does not serve. After each first run we fixed what failed, so those sets are no longer unseen.
 
 **Found by hand on a phone, 23 Dec:** a customer sent a new address after the visit was booked, and the agent answered "You're all set", so the courier would have gone to the old house. None of our sets had a message after the booking. Now only a thank-you or a yes gets that reply. A new address is collected and saved, "I won't be home" goes to the desk, and anything unclear is never called done.
+
+**The complaints set was our worst result and taught us the most.** We read public reviews of Indian couriers and turned what people describe into chats: "marked refused, but I never refused", "it says delivered, I got nothing", "he told me to come and collect it". The agent read "I don't want a bot reply" as a return. It now sends what a booking cannot solve to the desk. The situations are real, the wording is ours, and no real customer took part.
 
 Not measured: RTO rate and re-attempt success. The sandbox never delivers a parcel, so only a pilot can show them.
 

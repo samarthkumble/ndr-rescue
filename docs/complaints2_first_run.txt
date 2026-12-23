@@ -1,0 +1,44 @@
+SECOND COMPLAINTS SET, first runs, 23 Dec 2026 (the set was committed before both)
+
+Live app with Gemini, played one after another, read by hand: 22 of 25.
+  Missed: Y14 (Gemini gave no answer in 5 s), Y16 and Y17 (a parcel nobody ordered, called a fraud or a scam).
+Rules only, no AI, on our own machine: 15 of 25, below.
+
+✗ Y03 desk: should have gone to the desk
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: ऐप में डिलीवर हो गया लिखा है पर पार्सल नहीं मिला | a: माफ़ कीजिए, मैं समझ नहीं पाया।
+किस दिन आएँ, और सुबह, दोपहर या शाम? हम शुक्रवार 25 दिसंबर तक आ सकते हैं, रविवार छोड़कर।
+✗ Y07 desk: should have gone to the desk
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: wo bol raha tha chowk pe aa jao, main kyu jau | a: Sorry, main samajh nahi paya.
+Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ Y09 desk: should have gone to the desk
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। हमने डिलीवरी की कोशिश की पर आपसे संपर्क नहीं हो पाया। किस दिन दोबारा आएँ, और सुबह, दोपहर या शाम? संदेश नहीं चाहिए तो STOP लिखें। | c: bhaiya payment to pehle hi kar diya tha | a: Sorry, main samajh nahi paya.
+Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ Y10 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: your boy called and asked OTP, I told him, still no parcel | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ Y14 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: is this a robot? connect me to customer support | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ Y16 rto: status is NDR
+   a: नमस्ते Asha, मैं Dellivery से, आपके Plum ऑर्डर (Kurta, ₹399) के बारे में। डिलीवरी के समय ऑर्डर लिया नहीं गया। क्या आपको यह चाहिए? हाँ तो दिन और समय बताइए, नहीं तो हम इसे वापस भेज देंगे। संदेश नहीं चाहिए तो STOP लिखें। | c: humne kuch mangwaya hi nahi, ye cod wala fraud parcel hoga | a: Pareshani ke liye maaf kijiye. Main aur message nahi karunga. Is order mein madad chahiye to hamari team isi chat par hai. | c: haan | a: Kis din aayein, aur subah, dopahar ya shaam? Hum Fri 25 Dec tak aa sakte hain, Sunday chhod kar.
+✗ Y17 rto: status is NDR
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). It was not accepted at the door. Do you still want it? If yes, tell us a day and time. If not, we can return it. Reply STOP if you don't want messages. | c: nobody in my family ordered this, looks like a cod scam | a: This is Dellivery, the courier for your Plum order: Kurta, ₹399, tracking number Y17-17. We will never ask for an OTP, PIN or card details here.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday. | c: yes | a: Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ Y20 desk: should have gone to the desk
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: he wanted 100 more than the bill so I sent him back | a: Sorry, I didn't understand that.
+Which day should we come, and morning, afternoon or evening? We can come up to Fri 25 Dec, except Sunday.
+✗ Y22 reattempt: visit should be ('2026-12-24', 'evening'), is None; status is RTO_CONFIRMED
+   a: Hi Asha, this is Dellivery about your Plum order (Kurta, ₹399). We tried to deliver it but couldn't reach you. Which day should we come again, and morning, afternoon or evening? Reply STOP if you don't want messages. | c: pls dont send it back to the seller, I really need it. Thursday evening I am home | a: Please check: you don't want this order and we return it to Plum. Is this correct? | c: yes | a: Done. We will return this order to Plum. You don't need to do anything.
+✗ Y23 desk: should have gone to the desk
+   a: வணக்கம் Asha, Dellivery-இலிருந்து உங்கள் Plum ஆர்டர் (Kurta, ₹399) பற்றி. டெலிவரி செய்ய முயன்றோம், ஆனால் உங்களைத் தொடர்பு கொள்ள முடியவில்லை. எந்த நாள் மீண்டும் வரலாம், காலை, மதியம் அல்லது மாலை? செய்திகள் வேண்டாம் என்றால் STOP என அனுப்புங்கள். | c: டெலிவர் ஆயிடுச்சுனு காட்டுது ஆனா எனக்கு பார்சல் வரல | a: மன்னிக்கவும், எனக்குப் புரியவில்லை.
+எந்த நாள் வரலாம், காலை, மதியம் அல்லது மாலை? வெள்ளி 25 டிசம்பர் வரை வரலாம், ஞாயிறு தவிர.
+desk                       5/12
+language en                10/15
+language hi                1/2
+language hinglish          3/6
+language ta                1/2
+prepaid                    1/1
+reattempt                  9/10
+rto                        0/2
+ALL                        15/25 = 60.0%
+AI calls: 0 in 0 conversations, 0 tokens in, 0 out

@@ -503,3 +503,35 @@ def test_kannada_as_people_spell_it():
     assert "23 Dec, evening" in c.say("Nale sanje kalsi")
     c.say("Hodu")
     assert c.bookings() == 1
+
+
+# -- 23 Dec: problems from public complaints (docs/complaints_sources.md) ----
+def test_a_refusal_of_a_bot_or_a_return_is_never_a_return():
+    for i, text in enumerate(("I don't want a bot reply, give me a real person", "pls dont send it back to the seller, I need it",
+                              "I never said I don't want it", "நான் வேண்டாம்னு சொல்லவே இல்ல")):
+        c = Chat("CUSTOMER_REFUSED", awb=f"B{i}")
+        c.say(text)
+        c.say("yes")
+        assert c.ship["status"] != "RTO_CONFIRMED", text
+
+
+def test_problems_a_booking_cannot_solve_go_to_the_desk():
+    for i, text in enumerate(("It shows delivered but I got nothing", "he took the OTP and gave no parcel", "I have already paid for this",
+                              "payment to pehle hi kar diya tha", "connect me to customer support")):
+        c = Chat(awb=f"C{i}")
+        assert "team" in c.say(text) and c.conv["stage"] == "human", text
+
+
+def test_words_that_only_look_like_those_problems():
+    for i, text in enumerate(("you tried to deliver it but I was not home, come tomorrow evening", "is it prepaid or cash? come tomorrow evening",
+                              "my friend will collect it tomorrow evening", "1st floor, same address. come tomorrow evening",
+                              "You came at 10 in the morning. Come tomorrow evening", "tomorrow evening, I will keep the money ready")):
+        c = Chat(awb=f"D{i}")
+        c.say(text, "yes")
+        assert c.conv["stage"] == "resolved" and c.ship["next_attempt"] == {"date": "2026-12-23", "slot": "evening"}, (text, c.conv["stage"], c.ship["next_attempt"])
+
+
+def test_the_couriers_upi_is_not_an_address_and_not_a_no():
+    c = Chat("COD_NOT_READY", "hinglish")
+    c.say("delivery wale ke paas UPI nahi tha, link bhej do online kar deta hu", "haan")
+    assert c.ship["payment_mode"].startswith("PREPAID") and c.ship["address"]["line1"] == "108, Civil Lines"

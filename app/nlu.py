@@ -139,7 +139,7 @@ PROMISE = rx("discounts?", "refunds?", "cashback", "coupon\\w*", "\\d+ ?% ?(off)
 # --- outcomes -------------------------------------------------------------
 NEVER = re.compile(
     r"(never|did ?n[o']?t|did not|have ?n[o']?t|not)\s+(\w+\s+)?(order\w*|book\w*|buy|bought|purchase\w*|placed? (this|that|any|the|an|it))"
-    r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(mangaya|mangwaya)|mangaya\s+(hi\s+)?(nahi+n?|nhi)"
+    r"|order\s+(hi\s+)?(nahi+n?|nhi)\s+(ki\w*|kar\w*|diya)|(nahi+n?|nhi)\s+(mangaya|mangwaya)|mang(w)?aya\s+(hi\s+)?(nahi+n?|nhi)|(nobody|no ?one|none)( \w+){0,4} (ordered|bought|booked)|(kisi ne|kisine)( \w+){0,3} (nahi+n?|nhi)( \w+)? (order|mang)\w*"
     r"|not my order|mera order (nahi+n?|nhi)|order (mera|hamara) (nahi+n?|nhi)|order मेरा नहीं|ऑर्डर मेरा नहीं|ஆர்டர் பண்ணது இல்ல|என் ஆர்டர் இல்ல"
     r"|ऑर्डर\s*(ही\s*)?नहीं|नहीं\s*(किया|मंगाया|मंगवाया)|ऑर्डर नहीं"
     r"|ஆர்டர்\s*(\S+\s*)?(செய்யவில்லை|செய்யலை|பண்ணல\S*|பண்ண(வே)?\s*இல்ல\S*|போடல\S*)|order pannala")
@@ -161,7 +161,7 @@ RETURN = re.compile(
     r"|வேண்டாம்|ரத்து|திருப்பி\s*(அனுப்ப|எடுத்து)|vendam|vendaam")
 NOT_CANCEL = re.compile(r"(never|did ?n[o']?t|did not) (say|said|tell|told)\b.*(want|refuse|cancel|return|no\b)|(nahi+n?|nhi|kab) (bola|kaha)|(नहीं|कब) (कहा|बोला)|வேண்டா\S*\s+(\S+\s+)?சொல்ல(வே|ல)?\s*(இல்ல\S*)?|"
                         r"still (want|need) (it|this|my|the)|(did ?n[o']?t|never|not) (\w+ )?(refuse|reject)\w*|(mana|refuse) (nahi+n?|nhi)|मना नहीं|மறுக்க(வே)? ?(இல்ல|வில்லை)|"
-                        r"(do ?n[o']?t|do not|never|not to)\s+(cancel|return)|(cancel|return|wapa?s)\s+(mat|na|nahi+n?)"
+                        r"(do ?n[o']?t|do not|never|not to)\s+(cancel|return|(\w+ )?(send|take|bring) (it|this|my \w+|the \w+) back)|(cancel|return|wapa?s)\s+(mat|na|nahi+n?)"
                         r"|(रद्द|वापस|कैंसल|कैंसिल)\s*(मत|नहीं)|ரத்து\s*(செய்ய\s*)?(வேண்டாம்|செய்யாதீர்கள்)|திருப்பி\s*அனுப்ப\s*வேண்டாம்")
 ONLINE = rx("online", "upi", "g ?pay", "google pay", "phone ?pe", "paytm", "prepaid", "payment link", "pay link", "link bhej\\w*",
             "link do", "send\\w* (me )?(a |the )?(\\w+ )?link", "pay now", "net ?banking", "credit card", "debit card", "by card", "qr",
@@ -365,7 +365,7 @@ def find_pincode(raw):
 
 CITIES = "Mumbai|Delhi|New Delhi|Bengaluru|Bangalore|Jaipur|Pune|Coimbatore|Lucknow|Hyderabad|Chennai|Patna"
 PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
-STREET_NUMBER = re.compile(r"\d+(st|nd|rd|th)\s+(cross|main|floor|street|stage|phase|block|road|lane|a |b )")
+STREET_NUMBER = re.compile(r"\d+(st|nd|rd|th)\s+(cross|main|floor|day|time|attempt|street|stage|phase|block|road|lane|a |b )")
 
 
 def has_time(x):
@@ -410,12 +410,12 @@ def parse_address(raw, expecting=None):
 
 # Problems that people describe in public reviews of Indian couriers (docs/complaints_sources.md)
 TROUBLE = {
-    "not_received": re.compile(r"(show\w*|mark\w*|say\w*|said|status|updated?)\b.{0,25}(?<!not )(?<![a-z])delivered|(?<!not )(?<![a-z])delivered (dikha|bata|bol|likh|show|mark|kar diya|ho gaya)\w*|(दिखा|बता|लिख)\S*.{0,20}डिलीवर्?ड|डिलीवर्?ड.{0,15}(दिखा|बता|लिख)|டெலிவர்(ட்|ி ஆ)\S*.{0,20}(காட்டு|வரல|கிடைக்கல)"
-                               r"|otp\b.{0,30}(took|taken|le li\w*|liya|gave|given|diya|de di\w*|shared?)|(took|taken|gave|given|shared?|liya|diya)\b.{0,20}\botp|(ओटीपी|otp).{0,20}(ले|दे|दिया|लिया)|(ஓடிபி|otp).{0,20}(வாங்|கொடு)"),
-    "paid": re.compile(r"(this|it|order|parcel|already)('?s| is| was)? (a |already )*(pre ?-?paid|paid)(?! (link|possible|option))|(i|i've|we|have|had|already)( have)?( already)? paid|prepaid (tha|thi|hai|order (hai|tha))|(paise|paisa|payment|pese) (\w+ )?(de di\w*|ho gay\w*|ho chuk\w*|kar di\w*|kar chuk\w*|done)"
+    "not_received": re.compile(r"(show\w*|mark\w*|say\w*|said|status|updated?)\b.{0,25}(?<!not )(?<![a-z])delivered|(?<!not )(?<![a-z])delivered (dikha|bata|bol|likh|show|mark|kar diya|ho gaya)\w*|(दिखा|बता|लिख)\S*.{0,20}डिलीवर्?ड|डिलीवर हो (गया|चुका)|डिलीवर्?ड.{0,15}(दिखा|बता|लिख)|டெலிவர்(ட்|ி ஆ)?( ஆயி| ஆகி)?\S*.{0,20}(காட்டு|வரல|கிடைக்கல)"
+                               r"|otp\b.{0,30}(took|taken|le li\w*|liya|gave|given|diya|de di\w*|shared?)|(took|taken|gave|given|shared?|asked|liya|diya)\b.{0,20}\botp\b(?!.{0,12}\?)|(ओटीपी|otp).{0,20}(ले|दे|दिया|लिया)|(ஓடிபி|otp).{0,20}(வாங்|கொடு)"),
+    "paid": re.compile(r"(?<!is )(?<!was )(?<!make )(?<!can )(this|it|order|parcel|already)('?s| is| was)? (a |already )*(pre ?-?paid|paid)(?! (link|possible|option))|(i|i've|we|have|had|already)( have)?( already)? paid|prepaid (tha|thi|hai|order (hai|tha))|(paise|paisa|payment|pese) (\w+ ){0,3}(de di\w*|ho gay\w*|ho chuk\w*|kar di\w*|kar chuk\w*|done)"
                        r"|(पैसे|पैसा|पेमेंट|भुगतान) (\S+ )?(दे|भर|कर|हो) (दि|चुक|गय)\S*|प्रीपेड (है|था)|(பணம்|காசு|பேமெண்ட்) (\S+ )?(கட்டி|பண்ணி|கொடுத்து)(ட்ட|விட்ட)\S*"),
     "courier": re.compile(r"(?<![a-z])rude\w*|misbehav\w*|bad ?tam[ie]+z\w*|shout\w*|(ask\w*|told|tell\w*|want\w*|call\w*) (me|us) to (come|collect|pick|go|meet)|khud (aake|aa ?ke|aakar|aa ?kar|jaake|jaakar|ja ?kar) (le|lo|lena)|(refus\w*|not|n't|won'?t|nahi+n?|nhi)\b.{0,25}(upstairs|upar|come up|doorstep|to my door|to the door)"
-                          r"|(extra|zyada|jyada|more|50|100|200) (money|paise|paisa|charge|cash|amount|rs|rupees|rupaye)\b.{0,20}(ask|demand|maang|mang|took|liya|liye)|(ask\w*|demand\w*|maang\w*|mang\w*|took|charg\w*)\b.{0,15}(extra|more money|zyada|jyada|bribe|a tip)|(?<![a-z])complain\w*|shikaya?t"
+                          r"|(ask\w*|want\w*|demand\w*|took) (rs\.? ?)?\d+ (more|extra)|(extra|zyada|jyada|more|50|100|200) (money|paise|paisa|charge|cash|amount|rs|rupees|rupaye)\b.{0,20}(ask|demand|maang|mang|took|liya|liye)|(ask\w*|demand\w*|maang\w*|mang\w*|took|charg\w*)\b.{0,15}(extra|more money|zyada|jyada|bribe|a tip)|(?<![a-z])complain\w*|shikaya?t"
                           r"|बदतमीज|शिकायत|(एक्स्ट्रा|ज्यादा|अतिरिक्त) (पैसे|पैसा|रुपये|चार्ज).{0,15}(मांग|माँग|लिए)|(खुद|आप) आकर ले|(கூடுதல்|எக்ஸ்ட்ரா|அதிக|அதிகமா) (பணம்|காசு).{0,15}கேட்ட|புகார்|மரியாதை இல்ல|நீங்களே வந்து"),
 }
 PAST = re.compile(r"(?<![a-z])(came|called|missed call|marked|tried|was|were|did|closed)(?![a-z])|(aaya|aaye|aya|gaya|kiya|likha|bola|bheja) (tha|the)(?![a-z])|likh diya|(आया|आए|किया|लिखा) (था|थे)|लिख दिया|வந்தீங்க|வந்தார்|பண்ணீங்க")
@@ -437,7 +437,7 @@ def drop_the_past(t):
     return " , ".join(p for p in parts if p not in timed or p in wishes) if wishes and len(wishes) < len(timed) else t
 
 
-HUMAN = re.compile(r"(real|actual|live) (person|human|agent|people)|give me (a |an |some )?(person|human|someone)|(no|not|n't want|stop|enough|without) (\w+ )?(a |the |this |your )?(bots?|robots?|machine|automated)(?![a-z])|(bots?|robots?|machine) (se|ko) (baat )?(nahi+n?|nhi)|बॉट|रोबोट|(talk|speak|connect)\s+(me\s+)?(to|with)\s+(a |an |some|your |the |any )?(senior |supervisor|boss|human|person|agent|someone|executive|real|manager)|customer care|call me( back)?(?! before)|(?<![a-z])(human|agent|executive)(?![a-z])"
+HUMAN = re.compile(r"(connect|transfer|put) me (to|through)|customer (support|service)(?! (is|was))|(real|actual|live) (person|human|agent|people)|give me (a |an |some )?(person|human|someone)|(no|not|n't want|stop|enough|without) (\w+ )?(a |the |this |your )?(bots?|robots?|machine|automated)(?![a-z])|(bots?|robots?|machine) (se|ko) (baat )?(nahi+n?|nhi)|बॉट|रोबोट|(talk|speak|connect)\s+(me\s+)?(to|with)\s+(a |an |some|your |the |any )?(senior |supervisor|boss|human|person|agent|someone|executive|real|manager)|customer care|call me( back)?(?! before)|(?<![a-z])(human|agent|executive)(?![a-z])"
                    r"|(kisi|insaan|agent) se baat|baat kar(ni|wa|a)|call karo(?! aane)|(किसी|इंसान|एजेंट) से बात|बात कर(नी|ा|वा)|மனிதர\S*|பேச வேண்டும்|பேசணும்|அழையுங்கள்")
 WRONG_NUMBER = re.compile(r"wrong (number|person)|not (my|the right) number|^(i am|i'm|this is) not (?!there|here|home|at|in|available|able|sure|going|interested)\w+\W*$|galat number|गलत नंबर|தவறான எண்|ராங் நம்பர்")
 GOT = re.compile(r"already (got|received|delivered|picked|collected|taken)|(got|received) (it|the (parcel|order|package))( already| yesterday| today)?|mil (gaya|gya|chuka)|मिल (गया|चुका)|கிடைத்து?விட்டது|வந்துவிட்டது|வாங்கிவிட்டேன்")
