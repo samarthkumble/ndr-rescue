@@ -440,7 +440,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
         line, mark, u.pincode, u.bad_pincode = parse_address(raw, asked)
         dt = re.sub(r"\d{4,}", " ", dt)
         talks_house = bool(line and re.search(r"\d", line)) or asked in ("address", "house")
-        if line and talks_house and not (LEAVE_IT.search(t) and not re.search(r"\d", line)) and not (u.yes or YES.fullmatch(clean(line)) or NO.fullmatch(clean(line))):
+        if line and talks_house and not is_thanks(line) and not (LEAVE_IT.search(t) and not re.search(r"\d", line)) and not (u.yes or YES.fullmatch(clean(line)) or NO.fullmatch(clean(line))):
             line_day, _, n = find_day(clean(line), today)
             if not (n and len(line.split()) <= 6 and not re.search(r"\d", line)):
                 u.line1 = line

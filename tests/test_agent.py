@@ -452,3 +452,18 @@ def test_returned_order_wanted_again_goes_to_the_desk():
         c = Chat("CUSTOMER_REFUSED", awb=f"R{i}")
         c.say("return it", "yes")
         assert "all set" not in c.say(text) and c.conv["attention"] and c.ship["status"] == "RTO_CONFIRMED"
+
+
+def test_thanks_is_never_an_address():
+    c = booked()
+    c.say("my address is changed")
+    out = c.say("thanks")
+    assert "our team" in out and "address" not in c.conv["plan"] and "did not finish" in c.conv["attention"]
+
+
+def test_new_address_after_booking_that_we_do_not_serve():
+    c = booked()
+    c.say("my address is changed", "flat 12 rose villa")
+    assert "don't deliver to 700001" in c.say("700001")
+    assert "our team" in c.say("thanks")
+    assert c.bookings() == 1 and c.conv["attention"]

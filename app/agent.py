@@ -412,7 +412,10 @@ def after_booking(t: Turn, u, text):
         return again()
 
     if a is not None:                                      # in the middle of giving a new address
-        if u.address_fine or (not a and (u.no or nlu.is_thanks(text))):
+        if nlu.is_thanks(text) and not (u.line1 or u.landmark):    # they think it is done, and it is not
+            p.pop("address")
+            return desk("Wanted another address for the booked visit, but did not finish")
+        if u.address_fine or (not a and u.no):
             p.pop("address")                               # changed their mind: the old address stays
             t.set(asked=None, attention=None if c["attention"] == NEW_ADDRESS else c["attention"])
             return still_booked()
