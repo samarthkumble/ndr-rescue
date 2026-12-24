@@ -37,7 +37,7 @@ Sources: Ritu's brief, the kick-off call, 2,000 NDR events, 300 sample chats, an
 
 | Metric | Today | Target in 4 weeks | How we measure it |
 |---|---|---|---|
-| RTO rate, pilot brands | 31% | below 24% | TMS final status, by brand, against brands not in the pilot |
+| RTO rate, pilot brands | 31% | below 24% | TMS final status, agent half against desk half of the same brands ([week 1](week1.md)) |
 | Re-attempt success | not given, ask in week 1 | above 70% | Delivered ÷ visits we booked |
 | Median time to resolve | not given | under 2 hours | First message to confirmed TMS write |
 | Contacted within 30 minutes | not measured | 95% (our proposal), 8 AM to 9 PM | Failed attempt to first message |
@@ -74,4 +74,5 @@ The sandbox never delivers a parcel. The demo can therefore show visits booked, 
 1. May the desk cancel or move a booked visit in the TMS?
 2. If a customer says STOP on one order, does it cover their other orders and brands? We assume yes, by phone number.
 3. How long after a failed attempt is a parcel sent back? That is our real deadline.
-4. Which two brands start, and which similar brands do we compare against?
+4. Which two brands start, and may a random half stay with the desk so we can compare fairly?
+5. Is the 31% return rate a share of all parcels or of failed ones? Only 18% fail the first visit, so it matters.

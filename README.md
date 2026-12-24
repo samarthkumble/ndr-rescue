@@ -58,6 +58,7 @@ Details, diagram and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
 | [docs/discovery.md](docs/discovery.md) | Users, today's process, metrics, scope, risks |
 | [docs/tms_notes.md](docs/tms_notes.md) | What the TMS really does, measured by hand |
 | [docs/cost.md](docs/cost.md) | Cost per rescued parcel, with sources |
+| [docs/week1.md](docs/week1.md) | What I would measure in the first week of a real pilot, and what I could not prove yet |
 
 ## What is real and what is not
 
