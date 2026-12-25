@@ -424,6 +424,9 @@ def only_the_place(t):
 TO_LABEL = re.compile(r"^[^\d,:]{0,40}?(address|adress|pata|पता|முகவரி)([^\d,:]{0,24}:|\s*(is|hai|है)?\s*-)\s*", re.I)
 
 
+STREET = rx("road", "street", "nagar", "colony", "villa", "apartments?", "lane", "gali", "building", "society", "towers?", "रोड", "नगर", "गली", "தெரு", "நகர்")
+
+
 def find_pincode(raw):
     t = raw.translate(DIGITS)
     t = PHONE.sub(" ", t)                                  # phone numbers are not pincodes
@@ -462,7 +465,7 @@ def parse_address(raw, expecting=None):
     t = PHONE.sub(" ", t)
     t = re.sub(r"[,.]?\s*(call|phone|mobile|contact|mob|ph)( me)?( on| at| no\.?| number)?\s*[:.-]?\s*(?=$|[,.])", " ", t, flags=re.I)
     if pin or bad:
-        t = PIN_BIT.sub(" ", t)
+        t = PIN_BIT.sub(lambda m: " " if re.sub(r"\D", "", m.group()) == (pin or bad) else m.group(), t)   # "Flat 1203" is not a pincode
     parts = re.split(r"(?<=\w{3}[.!])\s+|(?<=।)\s*|\s[.]\s+", t)   # drop "Deliver tomorrow evening" after the address
     t = " ".join(x for i, x in enumerate(parts) if x and (i == 0 or re.search(r"\d", x) or not has_time(x)))
     mark = None
@@ -476,7 +479,7 @@ def parse_address(raw, expecting=None):
     line = re.sub(rf"\s*,\s*({CITIES})$", "", line, flags=re.I)      # the city goes in its own field
     if expecting == "landmark" and not mark and line and len(line) > 2:
         mark, line = line, ""
-    if len(re.findall(r"\w", line)) < 2 or ONLY_PLACE.fullmatch(line) or re.fullmatch(r"(sorry|sory|it is|is|hai|है|माफ कीजिए|माफ़ कीजिए|மன்னிக்கவும்|yes|no|and|,|\s)+", line, re.I):
+    if len(re.findall(r"\w", line)) < 2 or ONLY_PLACE.fullmatch(line) or re.fullmatch(r"((my|mera|the|a|new|naya|correct|right|sahi|wrong|galat|incorrect|only|pin ?code|pin|code|address|send|to|it|was|मेरा|सही|गलत|पिन ?कोड)(?![a-z\u0900-\u097F])|sorry|sory|it is|is|hai|है|माफ कीजिए|माफ़ कीजिए|மன்னிக்கவும்|yes|no|and|,|\s)+", line, re.I):
         line = ""
     return line or None, mark, pin, bad
 
@@ -573,7 +576,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     elif u.address_talk and not u.address_fine:
         line, mark, u.pincode, u.bad_pincode = parse_address(raw, asked)
         dt = re.sub(r"\d{4,}", " ", dt)
-        talks_house = bool(line and re.search(r"\d", line)) or asked in ("address", "house")
+        talks_house = bool(line and (re.search(r"\d", line) or u.pincode and STREET.search(clean(line)))) or asked in ("address", "house")
         if line and talks_house and not is_thanks(line) and not (LEAVE_IT.search(t) and not re.search(r"\d", line)) and not (u.yes or YES.fullmatch(clean(line)) or NO.fullmatch(clean(line))):
             line_day, _, n = find_day(clean(line), today)
             if not (n and len(line.split()) <= 6 and not re.search(r"\d", line)):

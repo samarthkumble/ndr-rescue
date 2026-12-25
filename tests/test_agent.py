@@ -592,6 +592,9 @@ def test_only_the_place_is_saved_as_the_address():
                                          ("kal subah B-7 Shanti Nagar, Shiv mandir ke paas, 400050 pe bhej do", "B-7 Shanti Nagar"),
                                          ("कल शाम 12 गांधी नगर, मंदिर के पास, 400050 पर भेज दो", "12 गांधी नगर"),
                                          ("12 காந்தி நகர், கோவில் அருகில், 400050, நாளை மாலை", "12 காந்தி நகர்"),
+                                         ("Flat 1203, Sunrise Towers, near Phoenix Mall, 400050", "Flat 1203, Sunrise Towers"),
+                                         ("A-1204 Lake View tomorrow evening, near school, pincode 400050", "A-1204 Lake View"),
+                                         ("Rose Villa, Hill Road, near City Mall, 400050", "Rose Villa, Hill Road"),
                                          ("Flat 3, Kal Bhairav Road, near Temple, 400050", "Flat 3, Kal Bhairav Road"),
                                          ("Friday Market Road 12, near bank 400050", "Friday Market Road 12"),
                                          ("45 Morning Star Apartments, near park, 400050", "45 Morning Star Apartments")]):
@@ -600,6 +603,14 @@ def test_only_the_place_is_saved_as_the_address():
         a = db.one("select plan from conversations where id=%s", c.id)["plan"]["address"]
         assert a["line1"] == line1
         assert not {"evening", "tomorrow", "मंदिर के"} & set(a["landmark"].split())
+
+
+def test_only_a_new_pincode_keeps_the_street():
+    for awb, text in enumerate(["my pincode is 400050", "pincode wrong, it is 400050", "the correct pincode is 400050"]):
+        c = Chat("ADDRESS_ISSUE", awb=f"pin{awb}")
+        c.say(text)
+        a = db.one("select plan from conversations where id=%s", c.id)["plan"]["address"]
+        assert (a["pincode"], a["line1"]) == ("400050", c.tms.ships[c.awb]["address"]["line1"]), text
 
 
 def test_yes_but_with_nothing_to_change_is_still_a_yes():
