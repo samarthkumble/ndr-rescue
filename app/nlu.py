@@ -119,6 +119,7 @@ STOP_ONLY = re.compile(r"(please |pls |plz )?(stop|unsubscribe|opt ?out|रु�
 STOP_MSG = re.compile(
     r"(stop|do ?n[o']?t|never|no more|quit)\s+(ever\s+)?(send(ing)?\s+(me\s+)?((any|more|these|this|such|all)\s+)*(messages?|msgs?|sms|texts?)"
     r"|(messag(e|ing)|text(ing)?|contact(ing)?|whatsapp(ing)?|msg|disturb(ing)?)(\s+(me|us|again)|\s*[.!]*$)|call(ing)?\s+(me|us)(?!\s+before))"
+    r"|(stop|quit) (calling|messaging|texting|contacting|whatsapping)( (and|or|&) \w+ing)+ (me|us)|^((mujhe|please|pls|dobara|ab|ye|yeh|मुझे|दोबारा|अब) )*(phone|call|फोन|कॉल) (mat|मत) (kar\w*|करो|करना|कीजिए|करें)\W*$"
     r"|no more (messages?|msgs?|calls?)|(?<![a-z])band\s+(karo|kar do|kijiye|kardo)\s+(\w+\s+){0,3}(messages?|msgs?|sms)|dobara (message|msg|sms) mat"
     r"|unsubscribe|opt me out|remove (me|my (number|name|phone))|delete my (number|contact)|take me off|(do ?n[o']?t|never) (contact|disturb|bother|spam|text|msg|message|whatsapp)( to)? (me|us|this|here|again|any ?more)|leave me alone"
     r"|(?<![a-z])stop\s+(bhej\w*|karo|kar do|message)"
@@ -151,7 +152,7 @@ BUSY = re.compile(r"(?<![a-z])(in|at) (a |my |the )?(class|meeting|lab|exam|lect
                   r"|call kart[ai]|baad me(in)? (ba?ta|bol|call|baat)|class (me|mein) h|meeting (me|mein) h|बाद में (बता|बात|कॉल)|व्यस्त|அப்புறம் (சொல்|பேச)|பிஸி")
 DAMAGED = re.compile(r"(?<![a-z])(damaged?|torn|broken|phat[aiei]|toot[aiei]|tut[aiei]|leak(ing|ed)?|khul[aiei] hu\w*|already open(ed)?|seal (open|broken|tut\w*))(?![a-z])|फटा|टूटा|खुला हुआ|உடைந்|கிழிந்")
 FLEXIBLE = re.compile(r"when ?ever|any ?time|any ?day|you decide|up to you|as you (wish|like)|kabhi bhi|kisi bhi (din|time|samay)|koi bhi (din|time)|jab (marzi|mann|chaho)|कभी भी|किसी भी (दिन|समय)|எப்ப(ோது)? வேண?ாலும்|எப்போ வேணும்னாலும்|எந்த நேரமும்")
-ELSEWHERE = re.compile(r"(deliver|send|bring|bhej\w*|laa?o)( it)? (to|at|on) (my )?(office|work|home|other|another|different|new|hostel|pg)|(change|update|new|different|another|dusr[aei]|naya|doosr[aei]) (the |my )?(delivery )?(address|location|pata)|address (change|badal)\w*|(office|dusr[ei] (jagah|address)) (pe|par|me|mein) (bhej|de|la)|पता बदल|दूसरे पते|வேற (முகவரி|அட்ரஸ்)|முகவரி மாற்ற")
+ELSEWHERE = re.compile(r"(deliver|send|bring|bhej\w*|laa?o)( it)? (to|at|on) (my )?(office|work|home|other|another|different|new|hostel|pg)|(moved|shifted|shift) (to )?(a |an |my )?(new|another|different|other) (house|home|place|flat|room|pg|hostel|city)|ghar (badal|shift)\w*|(change|update|new|different|another|dusr[aei]|naya|doosr[aei]) (the |my )?(delivery )?(address|location|pata)|address (change|badal)\w*|(office|dusr[ei] (jagah|address)) (pe|par|me|mein) (bhej|de|la)|पता बदल|दूसरे पते|வேற (முகவரி|அட்ரஸ்)|முகவரி மாற்ற")
 RETURN = re.compile(
     r"(do ?n[o']?t|do not|no longer|not)\s+(\w+\s+)?(want|need|interested)\b(?!\s+(a |any )?(discount|to pay|to talk|refund))"
     r"|(?<![a-z])cancel\w*|return it|return the|take it back|send it back|return kar\w*|return this|(?<!not )(?<!i )(?<!will )(?<![a-z])return(?!\w| (home|on|by|back|from))"
@@ -309,13 +310,39 @@ def find_day(t, today):
     return (found[0] if len(found) == 1 else None), False, len(found)
 
 
+NOT_THAT_DAY = re.compile(r"(நாளை|நாளைக்கு|இன்று|இன்னைக்கு) வேண்டாம்")   # "not tomorrow", not "I do not want it"
+BUT = re.compile(r"(?<![a-z])(?:but|lekin|magar|लेकिन|मगर|ஆனால்|ஆனா)\s+(.+)")
+
+
+def after_but(text):
+    """"Yes but only after 7": the condition behind the yes, or nothing."""
+    m = BUT.search(clean(text))
+    return m.group(1).strip(" .!") if m and len(m.group(1)) > 3 else None
+
+
+ONLY_NOT = re.compile(r"(sorry )?(not|no) (tomorrow|today)\W*|(kal|parson?|aaj|कल|परसों|आज)( ko| को)? (nahi+n?|nhi|mat|नहीं|मत)( \S+){0,2}\W*|(நாளை|இன்று)\S* (வேண்டாம்|வராதீ\S*)\W*")
+
+
+def refuses_day(t):
+    """"Not tomorrow" / "kal mat aana" about a visit that is already booked."""
+    return drop_refused_day(t) != t or bool(ONLY_NOT.fullmatch(t))
+
+
 NOT_DAY = re.compile(r"\b(not|no|nahi+n?|nhi|instead|except|नहीं|இல்லை|வேண்டாம்)\b")
+
+
+A_DAY = r"(day after tomorrow|tomorrow|today|(on |this )?(mon|tues|wednes|thurs|fri|satur)day|kal|parson?|aaj|कल|परसों|आज|நாளை|இன்று)"
+AWAY_ON = re.compile(rf"(will not|won ?'?t|wont|not going to|can ?'?t|cannot|may not) be (at |in )?(my )?(home|there|available|around|in town|free) {A_DAY}"
+                     rf"|{A_DAY} (i |main |hum |मैं |நான் )?((will not|won ?'?t|wont|can ?'?t|cannot) be (at |in )?(home|there|available|around|free)"
+                     r"|(ghar|room|office)( (pe|par|me|mein))? (nahi+n?|nhi) (hu|hoon|hun|rahunga|rahungi|rahenge|hounga)|(nahi+n?|nhi) (rahunga|rahungi|rahenge|milunga|milungi)"
+                     r"|(घर|यहाँ)( पर| पे)? नहीं (हूँ|हूं|रहूँगा|रहूंगा|रहूँगी|रहूंगी)|வீட்டில் இருக்க மாட்ட\S*|வீட்டில் இல்ல\S*)")
 
 
 def drop_refused_day(t):
     """'kal nahi, parso' / 'not tomorrow, day after': remove the day that was refused."""
     names = r"(day after tomorrow|tomorrow|today|kal|parson?|aaj|कल|परसों|आज|நாளை மறுநாள்|நாளை|இன்று)"
     slots = r"(morning|afternoon|evening|subah|dopahar|shaam|sham|सुबह|दोपहर|शाम|காலை|மதியம்|மாலை)"
+    t = AWAY_ON.sub(" ", t)                                 # "I won't be home tomorrow": the day they are away
     until = r"(till|until|upto|up to|through|before|tak|तक|வரை)"
     day = r"(mon|tues?|wednes|thurs?|fri|satur|sun)day|tomorrow|kal|parson?|today|aaj"
     t = re.sub(rf"{until}\s+(the\s+)?({day})|({day})\s+tak\b", " ", t)      # "away till Thursday" is not the day they want
@@ -329,7 +356,7 @@ def drop_refused_day(t):
 
 # --- address --------------------------------------------------------------
 ADDRESS_WORDS = rx("address", "adress", "addres", "pin ?codes?", "pin", "landmark", "house no\\.?", "house number", "flat", "plot", "door no\\.?",
-                   "street", "road", "nagar", "colony", "sector", "apartments?", "building", "floor", "cross", "lane", "gali", "makaan", "near",
+                   "street", "road", "nagar", "colony", "sector", "apartments?", "building", "tower", "society", "residency", "enclave", "floor", "cross", "lane", "gali", "makaan", "near",
                    "opposite", "opp", "behind", "ghar ka number", "ke paas", "ke saamne", "ke piche", "h\\.? ?no\\.?",
                    "पता", "पिन ?कोड", "पिनकोड", "मकान", "फ्लैट", "के पास", "के सामने", "गली", "रोड", "नगर",
                    "முகவரி", "பின்கோடு", "பின் ?கோடு", "அருகில்", "வீட்டு எண்", "தெரு", "நகர்", "எதிரில்", "பக்கத்தில்")
@@ -473,7 +500,7 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     if m := NOTE.search(t):
         u.note = m.group(0)
 
-    about_order = OR_CANCEL.sub(" ", t)                     # "send it tomorrow or I cancel" is a request to send it
+    about_order = NOT_THAT_DAY.sub(" ", OR_CANCEL.sub(" ", t))   # "send it tomorrow or I cancel" is a request to send it
     u.never_ordered = bool(NEVER.search(t)) or bool(NOT_DONE.search(t) and not ABOUT_COURIER.search(t))
     not_cancel = bool(NOT_CANCEL.search(t))
     u.rto = (u.never_ordered or bool(RETURN.search(about_order))) and not not_cancel
@@ -512,6 +539,8 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
 
     dt = STREET_NUMBER.sub(" ", OPEN_HOURS.sub(" ", dt))   # "1st floor" and "open till 6" are not dates or wishes either
     u.day, far, n_days = find_day(dt, today)
+    if n_days == 1 and ONLY_NOT.fullmatch(t):              # "not tomorrow" names a day, but not the one they want
+        u.day, n_days = None, 0
     u.slot, slot_hits = find_slot(dt)
     u.flexible = bool(FLEXIBLE.search(t)) and not u.rto
     u.earliest = bool(EARLIEST.search(t)) and not u.rto and not u.day

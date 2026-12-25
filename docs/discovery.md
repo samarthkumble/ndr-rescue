@@ -1,6 +1,6 @@
 # Discovery: NDR rescue pilot for Dellivery
 
-Sources: Ritu's brief, the kick-off call, 2,000 NDR events, 300 sample chats, and a day of testing the TMS sandbox ([notes](tms_notes.md)). Where we assume something, we say so.
+Sources: Ritu's brief, the kick-off call, 2,000 NDR events, 300 sample chats, and hands-on testing of the TMS sandbox ([notes](tms_notes.md)). Where we assume something, we say so.
 
 ## Users
 

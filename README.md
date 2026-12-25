@@ -43,6 +43,8 @@ The samples were used while building, so 300 of 300 only shows that nothing brok
 
 **Found by hand on a phone, 23 Dec:** a customer sent a new address after the visit was booked, and the agent answered "You're all set", so the courier would have gone to the old house. None of our sets had a message after the booking. Now only a thank-you or a yes gets that reply. A new address is collected and saved, "I won't be home" goes to the desk, and anything unclear is never called done.
 
+**Found by a second reader, 25 Dec:** the same message with a day in it, "I won't be home **tomorrow**", was still answered with "already booked". The day word took it down another path. It now reaches the desk, in all four languages, and "yes, but only after 7" is passed on as a note for the courier.
+
 **The complaints set was our worst result and taught us the most.** We read public reviews of Indian couriers and turned what people describe into chats: "marked refused, but I never refused", "it says delivered, I got nothing", "he told me to come and collect it". The agent read "I don't want a bot reply" as a return. It now sends what a booking cannot solve to the desk. The situations are real, the wording is ours, and no real customer took part.
 
 Not measured: RTO rate and re-attempt success. The sandbox never delivers a parcel, so only a pilot can show them.
@@ -75,6 +77,8 @@ python -m app.db                       # creates the tables
 EVAL_HOOKS=1 uvicorn app.main:app
 TEST_DATABASE_URL=postgresql://... python -m pytest
 ```
+
+The replays empty the database first, so they only run on one with `test` in its name: `DATABASE_URL=postgresql://.../ndr_test python -m eval.run`.
 
 Without `TMS_API_KEY` the app makes its own sandbox account. Without `GEMINI_API_KEY` it works on rules alone and asks again when unsure. Something must call `POST /api/jobs/tick` every few minutes with the secret stored in the `settings` table. We use the database's own scheduler.
 

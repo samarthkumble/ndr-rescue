@@ -374,3 +374,11 @@ def test_a_slow_ai_costs_one_wait_then_is_skipped(web, tms, monkeypatch):
         web.post(f"/api/chat/{token}", json={"text": f"blorp the zindle {i}"})
     assert len(calls) == 2
     assert db.one("select count(*) n from messages where sender='agent'")["n"] >= 4          # they were still answered
+
+
+def test_desk_cannot_write_to_someone_who_said_stop_on_another_order(desk, tms, chat):
+    cid = desk.get("/api/ops/conversations").json()[0]["id"]
+    desk.post(f"/api/ops/conversations/{cid}/takeover", json={"name": "Neha"})
+    c = db.one("select * from conversations where id=%s", cid)
+    db.run("insert into opt_outs (tenant_id, scope) values (%s,%s)", c["tenant_id"], f"awb:{c['awb']}")
+    assert desk.post(f"/api/ops/conversations/{cid}/say", json={"text": "hi"}).status_code == 409

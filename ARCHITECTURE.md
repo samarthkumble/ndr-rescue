@@ -60,7 +60,7 @@ This limit is also the ceiling. Messaging a customer takes one call and a bookin
 | Rule | How it is enforced |
 |---|---|
 | STOP means never again | Stored on our side before the TMS is called. Checked before every first message, reminder, desk message and call. Live customers are matched by a hash of their phone number, so it covers their other orders |
-| No phone or address in AI logs | Address messages are never sent. Numbers, emails, links, and the customer's name and address are masked in the rest. The exact text sent is stored in `llm_calls.sent` and shown in the console |
+| No phone or address in AI logs | Messages we recognise as addresses are never sent. Numbers, emails, links, and the customer's name and address are masked in the rest. The exact text sent is stored in `llm_calls.sent` and shown in the console |
 | No promises | Replies are fixed texts. There is no sentence that offers money |
 | Night | No first message, reminder or call from 9 PM to 8 AM. Pretend customers in the demo can be called at any hour |
 | Browser voice | Speech is recognised by the browser's own service. So the call never asks for an address. It asks the customer to type it in the chat |

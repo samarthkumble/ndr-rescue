@@ -238,6 +238,14 @@ def on_message(t: Turn, text: str) -> list[str]:
         t.say("when_free")                                 # do not press someone who is in class
         return t.replies
 
+    said = nlu.clean(text)
+    if c["stage"] in LIVE_STAGES and not t.booked() and not (u.has_action() or u.yes) and (nlu.AWAY_ON.search(said) or nlu.refuses_day(said)):
+        t.plan.pop("day", None)                            # they said when not to come, so ask when to come
+        t.plan.pop("slot", None)
+        t.say("ask_day_slot")
+        t.set(asked="day", stage="needs_slot" if c["stage"] == "needs_slot" else "open")
+        return t.replies
+
     before = dict(t.plan)
     fill_in(t, u, text)
     changed = update_plan(t, u)
@@ -246,7 +254,14 @@ def on_message(t: Turn, text: str) -> list[str]:
     same = {k: v for k, v in t.plan.items() if k != "note"} == {k: v for k, v in before.items() if k != "note"}
 
     if c["stage"] == "confirming" and same and not u.bad_pincode:
-        if u.yes or said_again(t.plan, u):                 # "I told you, I never ordered it" counts as yes
+        if u.yes and (more := nlu.after_but(text)) and not (u.note or u.promise or u.cash or u.elsewhere):
+            if not nlu.has_time(more):                     # "yes but ..." is not a yes until we know the rest
+                t.say("what_change")
+                t.set(asked="change")
+                return t.replies
+            t.plan["note"] = f"Customer: {more}"[:80]      # "yes but only after 7": the courier must see it
+            t.say("noted")
+        if (u.yes and not u.elsewhere) or said_again(t.plan, u):   # "I told you, I never ordered it" counts as yes
             return commit(t)
         if u.no:
             t.say("what_change")
@@ -349,10 +364,17 @@ def update_plan(t: Turn, u):
         return False
     wants_visit = u.day or u.slot
     has_address = u.line1 or u.landmark or u.pincode or u.bad_pincode
+    if t.booked() and c["visit"] and wants_visit and (has_address or u.prepaid) and (not u.day or u.day.isoformat() == c["visit"]["date"]) \
+            and (not u.slot or u.slot == c["visit"]["slot"]):
+        u.day = u.slot = wants_visit = None                # "no cash tomorrow, can I pay online?": the visit itself stays
     if wants_visit and t.booked() or c["outcome"] == "rto" and (wants_visit or has_address or u.prepaid):
         return ask_change(t, u)
     if not (wants_visit or has_address or u.prepaid or (u.cash and p.get("prepaid"))):
         return False
+    if wants_visit and not t.allowed("reattempt"):
+        t.replies.clear()
+        to_desk(t, "Wants another visit, but this brand books its own visits")
+        return None
     p.pop("rto", None)
     if u.day:
         p["day"], p["far"] = u.day.isoformat(), bool(u.extra.get("too_far"))
@@ -386,9 +408,21 @@ def update_plan(t: Turn, u):
 
 def ask_change(t: Turn, u):
     """The visit is already booked. A second booking gets couriers penalised, so a person decides."""
-    c = t.c
+    c, said = t.c, nlu.clean(u.text)
     if c["outcome"] != "rto" and c["visit"]:
         d, s = c["visit"]["date"], c["visit"]["slot"]
+        if nlu.AWAY.search(said):                          # "I won't be home tomorrow": the day is not a wish
+            t.say("change_by_team")
+            t.attention("May not be there for the booked visit" + (f" (wrote about {u.day})" if u.day and u.day.isoformat() != d else ""))
+            return None
+        if u.no_cash:
+            t.say("no_cash_now" if t.allowed("prepaid") else "change_by_team")
+            t.attention(NO_CASH)
+            return None
+        if nlu.refuses_day(said):                          # "not tomorrow", with or without a better day
+            t.say("change_by_team")
+            t.attention("Does not want the booked visit" + (f", asks for {u.day}" if u.day and u.day.isoformat() != d else ""))
+            return None
         if (not u.day or u.day.isoformat() == d) and (not u.slot or u.slot == s):
             t.say("already_booked", day=day_text(date.fromisoformat(d), c["lang"]), slot=slot_text(s, c["lang"]))
             return None
@@ -397,6 +431,7 @@ def ask_change(t: Turn, u):
     return None
 
 
+NO_CASH = "Has no cash for the booked visit"
 NEW_ADDRESS = "Wants another address for the booked visit, not finished yet"
 
 
@@ -461,10 +496,13 @@ def after_booking(t: Turn, u, text):
         return t.replies
     if u.busy or nlu.AWAY.search(nlu.clean(text)):
         return desk("May not be there for the booked visit")
+    if nlu.refuses_day(nlu.clean(text)):
+        return desk("Does not want the booked visit")
     if u.no_cash:
         if not t.allowed("prepaid"):
-            return desk("Has no cash for the booked visit")
+            return desk(NO_CASH)
         t.say("no_cash_now")
+        t.attention(NO_CASH)                               # if they go silent now, the courier comes for nothing
         return t.replies
     if u.no:
         t.say("what_change")
@@ -681,6 +719,8 @@ def after_writes(t: Turn, done):
         t.say("done_address")
     if "prepaid" in actions:
         t.set(outcome=c["outcome"] if t.booked() else "prepaid")
+        if c["attention"] == NO_CASH:
+            t.set(attention=None)
         t.say("done_prepaid", link=actions["prepaid"][1].get("payment_link") or "")
     if "reattempt" in actions:
         w = actions["reattempt"][0]["payload"]
@@ -690,6 +730,9 @@ def after_writes(t: Turn, done):
             t.say("keep_cash")
     elif ("address" in actions or "prepaid" in actions) and not t.booked():
         # A new address or a payment link does not bring the courier back. Someone still has to book the visit.
+        if not t.allowed("reattempt"):
+            to_desk(t, "Book the visit: this brand books its own visits")
+            return
         t.set(stage="needs_slot", asked="day")
         t.say("ask_day_slot")
     elif t.booked():

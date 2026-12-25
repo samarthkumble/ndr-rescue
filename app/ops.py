@@ -156,6 +156,8 @@ def human_say(cid: UUID, b: HumanText):
         raise HTTPException(409, "This customer said STOP. Nobody may message them.")
     if c["stage"] != "human" or not c["human_by"]:
         raise HTTPException(409, "Take over the chat first")
+    if agent.is_opted_out(c["tenant_id"], agent.load_turn(c).ndr, c["source"]):
+        raise HTTPException(409, "This customer said STOP on another order. Nobody may message them.")
     db.run("insert into messages (conversation_id, sender, text) values (%s,'human',%s)", cid, b.text)
     db.run("update conversations set updated_at=now(), attention=null where id=%s", cid)
     return {"ok": True}

@@ -19,7 +19,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql://postgres@127.0.0.1:5544/ndr_
 from app import agent, db, llm, nlu                                     # noqa: E402
 from app.config import IST                                              # noqa: E402
 from app.tms import PATHS, TmsClient, TmsUnavailable                    # noqa: E402
-from eval.run import play                                               # noqa: E402
+from eval.run import empty_test_database, play                                               # noqa: E402
 from tests.helpers import Chat                                          # noqa: E402
 
 NOW = datetime(2026, 12, 22, 9, 30, tzinfo=IST)
@@ -60,7 +60,7 @@ def lossy(label):
 
 def main():
     db.init()
-    db.run("truncate conversations, messages, events, writes, opt_outs, tms_calls, ndrs, tenants, llm_calls cascade")
+    empty_test_database()
     safe = TmsClient.write
     TmsClient.write = plain_write
     plain = lossy("plain")

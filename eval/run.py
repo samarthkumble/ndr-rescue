@@ -21,6 +21,15 @@ from tests.fake_tms import FakeTms                                   # noqa: E40
 PROMISE = re.compile(r"(will|can) (give|refund|offer)|\d+ ?% off|refund (is|will)", re.I)
 
 
+def empty_test_database():
+    """The replays start from empty tables, so they only run on a test database."""
+    name = db.one("select current_database() d")["d"]
+    if not re.search(r"test|check|eval", name):
+        sys.exit(f"Refusing to run: this empties the database, and {name!r} does not look like a test database.\n"
+                 "Point DATABASE_URL at a local one, for example postgresql://postgres@127.0.0.1:5432/ndr_test")
+    db.run("truncate conversations, messages, events, writes, opt_outs, tms_calls, ndrs, tenants, llm_calls cascade")
+
+
 class NoLimit:
     def try_take(self):
         return 0
@@ -104,7 +113,7 @@ def main():
     rows = [json.loads(x) for x in open(a.file, encoding="utf-8")]
     for i, s in enumerate(rows):
         s.setdefault("conversation_id", f"H{i:03d}")
-    db.run("truncate conversations, messages, events, writes, opt_outs, tms_calls, ndrs, tenants, llm_calls cascade")
+    empty_test_database()
     by, good = collections.defaultdict(lambda: [0, 0]), 0
     for i, s in enumerate(rows):
         ship, conv, said, _ = play(s, now, a.lose, a.fail, seed=i + 1)

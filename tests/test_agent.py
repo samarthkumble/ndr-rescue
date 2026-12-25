@@ -51,6 +51,52 @@ def test_a_slot_that_is_over_today_is_refused():
     assert c.bookings() == 0
 
 
+def test_customer_away_on_the_booked_day_reaches_the_desk():
+    for awb, text in enumerate(["I won't be home tomorrow", "kal ghar pe nahi hoon", "not tomorrow", "kal mat aana", "kal cash nahi hoga", "நாளை வேண்டாம்"]):
+        c = Chat(awb=f"away{awb}")
+        c.say("tomorrow evening", "yes")
+        assert "already booked" not in c.say(text)
+        row = db.one("select * from conversations where id=%s", c.id)
+        assert row["attention"], text
+        assert row["visit"] and row["outcome"] == "reattempt"      # the booking itself is not touched
+
+
+def test_the_day_they_are_away_is_not_the_day_we_offer():
+    for awb, text in enumerate(["I won't be home tomorrow", "kal ghar pe nahi hoon", "not tomorrow", "kal nahi"]):
+        c = Chat(awb=f"off{awb}")
+        c.say("tomorrow evening")
+        c.say(text)
+        assert "day" not in db.one("select plan from conversations where id=%s", c.id)["plan"], text
+    c = Chat(awb="past")
+    assert "23 Dec" in c.say("I was not at home, come tomorrow evening")
+
+
+def test_yes_but_does_not_lose_the_condition():
+    c = Chat(awb="but1")
+    c.say("tomorrow evening", "yes but after 7pm only")
+    assert "after 7pm" in db.one("select payload from writes where conversation_id=%s", c.id)["payload"]["note"]
+    c = Chat(awb="but2")
+    c.say("tomorrow evening", "yes but I moved to a new house")
+    assert not db.one("select 1 x from writes where conversation_id=%s", c.id)
+
+
+def test_stop_is_heard_even_in_an_angry_message():
+    for awb, text in enumerate(["stop calling and messaging me, idiots", "phone mat karna", "फोन मत करना"]):
+        c = Chat(awb=f"stop{awb}")
+        c.say(text)
+        assert db.one("select stage from conversations where id=%s", c.id)["stage"] == "opted_out", text
+    c = Chat(awb="notstop")
+    assert "23 Dec" in c.say("phone mat karna, kal shaam bhej do")
+
+
+def test_brand_that_books_its_own_visits():
+    db.run("insert into brands (brand, allowed_actions) values ('Plum', '[\"address\",\"prepaid\",\"rto\"]')")
+    c = Chat(awb="own")
+    c.say("tomorrow evening")
+    row = db.one("select * from conversations where id=%s", c.id)
+    assert row["stage"] == "human" and "books its own visits" in row["attention"]
+
+
 def test_yes_given_after_the_slot_has_passed_does_not_book_it():
     c = Chat()
     c.say("today morning")
