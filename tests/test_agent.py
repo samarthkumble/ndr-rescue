@@ -586,11 +586,20 @@ def test_the_couriers_upi_is_not_an_address_and_not_a_no():
 def test_only_the_place_is_saved_as_the_address():
     for awb, (text, line1) in enumerate([("deliver tomorrow evening to 12 Rose Villa, near City Mall, 400050", "12 Rose Villa"),
                                          ("kal evening naya address: B-7 Shanti Nagar, near Shiv mandir, 400050", "B-7 Shanti Nagar"),
+                                         ("deliver on monday evening to 12 Rose Villa, near City Mall, 400050", "12 Rose Villa"),
+                                         ("12 Rose Villa, near City Mall, 400050, tomorrow evening", "12 Rose Villa"),
+                                         ("12 Rose Villa near City Mall tomorrow evening 400050", "12 Rose Villa"),
+                                         ("kal subah B-7 Shanti Nagar, Shiv mandir ke paas, 400050 pe bhej do", "B-7 Shanti Nagar"),
+                                         ("कल शाम 12 गांधी नगर, मंदिर के पास, 400050 पर भेज दो", "12 गांधी नगर"),
+                                         ("12 காந்தி நகர், கோவில் அருகில், 400050, நாளை மாலை", "12 காந்தி நகர்"),
+                                         ("Flat 3, Kal Bhairav Road, near Temple, 400050", "Flat 3, Kal Bhairav Road"),
                                          ("Friday Market Road 12, near bank 400050", "Friday Market Road 12"),
                                          ("45 Morning Star Apartments, near park, 400050", "45 Morning Star Apartments")]):
         c = Chat(awb=f"place{awb}")
         c.say(text)
-        assert db.one("select plan from conversations where id=%s", c.id)["plan"]["address"]["line1"] == line1
+        a = db.one("select plan from conversations where id=%s", c.id)["plan"]["address"]
+        assert a["line1"] == line1
+        assert not {"evening", "tomorrow", "मंदिर के"} & set(a["landmark"].split())
 
 
 def test_yes_but_with_nothing_to_change_is_still_a_yes():

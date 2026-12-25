@@ -385,10 +385,43 @@ COME_THEN = re.compile(r"(^|[,;.]\s*|\s+and\s+|\s+so\s+)(please |pls |plz )?(com
 ONLY_PLACE = re.compile(r"(it is |it's |its |this is |that is |ye |yeh )?(my |our |the |mera |meri |mere )?(office|home|work|hostel|shop|college|flat|pg)( ka| ki)?( address| pata)?( hai)?", re.I)
 
 
-TIME_LEAD = re.compile(r"^\s*((please|pls|plz|yes|haan|ok|and|deliver|send|bring|come|bhej\w*|bhijwa\w*|it|this|parcel|order|now|on|by|in the|at|ko|me|mein|tomm?or+ow|tmrw?|today|day after( tomorrow)?|kal|parson?|aaj|(mon|tues|wednes|thurs|fri|satur)day|morning|afternoon|evening|subah|dopah?ar|sha+m"
-                       r"|कल|परसों|आज|सुबह|दोपहर|शाम|को|में|நாளை|இன்று|காலை|மதியம்|மாலை)(?![a-z\u0900-\u097F\u0B80-\u0BFF])[\s,]*)+((to|at)\s+|(?<=,)\s*|(?<=, )|(?=\d))", re.I)
-SEND_THERE = re.compile(r"[\s,]+((पर|pe|par)\s+)?(भेज\S*|bhej\w*|de dena)(\s+(दो|देना|दीजिए|do|dena|dijiye))?\W*$", re.I)
-TO_LABEL = re.compile(r"^[^\d,:]{0,40}?(address|adress|pata|पता|முகவரி)\s*(is|hai|है)?\s*[:\-]\s*", re.I)
+TIME_WORD = re.compile(r"tomm?or+ow|tmrw?|today|kal|parson?|aaj|((mon|tues|wednes|thurs|fri|satur|sun)day)|morning|afternoon|evening|subah|dopah?ar|sha+m|\d{1,2}(am|pm|baje)|am|pm|baje"
+                       r"|कल|परसों|आज|सुबह|दोपहर|शाम|बजे|(सोम|मंगल|बुध|गुरु|शुक्र|शनि)वार|நாளை\S*|இன்று|காலை\S*|மதியம்|மாலை\S*|naalai\w*|kaalai\w*|maalai\w*")
+SEND_WORD = re.compile(r"deliver|send|bring|come|bhej\w*|bhijwa\w*|dena|dijiye|भेज\S*|दीजिए|அனுப்ப\S*|வாங்க")
+FILLER = re.compile(r"please|pls|plz|yes|haan|ok|and|it|this|parcel|order|now|on|by|in|the|for|after|before|day|time|do|de|ko|me|mein|tak|pe|par|to|at|को|में|पर|दो|देना|तक")
+TO_A_PLACE = re.compile(r"\b(to|at)\s+(?!\d{1,2}\s*(am|pm|baje|o|in|on|and|or)\b)\S+\s+[a-z]{3}", re.I)
+
+
+def only_the_place(t):
+    """Take "deliver tomorrow evening to ..." and "... kal subah bhej do" off the ends of every part of an address.
+    Words in the middle stay, because Kal Bhairav Road and Friday Market are places."""
+    kept = []
+    for part in re.split(r"([,.;।]\s*)", t):
+        words = part.split()
+        kind = []
+        for k, w in enumerate(words):
+            x = clean(w).strip("!?")
+            after = clean(words[k + 1]) if k + 1 < len(words) else ""
+            hour = re.fullmatch(r"\d{1,2}", x) and re.fullmatch(r"am|pm|baje|बजे", after)
+            kind.append("T" if hour or TIME_WORD.fullmatch(x) else "S" if SEND_WORD.fullmatch(x) else "f" if FILLER.fullmatch(x) else "x")
+        kinds = "".join(kind)
+        lead = re.match(r"[TSf]*", kinds).end()
+        if lead and set(kinds[:lead]) & {"T", "S"}:
+            if lead == len(words):                         # nothing but time: drop the part and the comma before it
+                if kept:
+                    kept.pop()
+                continue
+            joined = clean(words[lead - 1]) in ("to", "at")
+            if joined or re.search(r"\d", words[lead]):
+                words, kinds = words[lead:], kinds[lead:]
+        tail = re.search(r"[TSf]*$", kinds).start()
+        if tail and set(kinds[tail:]) & {"T", "S"}:
+            words = words[:tail]
+        kept.append(" ".join(words) + (" " if part[-1:].isspace() else "") if words else part)
+    return "".join(kept).strip(" ,;")
+
+
+TO_LABEL = re.compile(r"^[^\d,:]{0,40}?(address|adress|pata|पता|முகவரி)([^\d,:]{0,24}:|\s*(is|hai|है)?\s*-)\s*", re.I)
 
 
 def find_pincode(raw):
@@ -407,7 +440,7 @@ STREET_NUMBER = re.compile(r"\d+(st|nd|rd|th)\s+(cross|main|floor|day|time|attem
 
 
 def has_time(x):
-    x = clean(x)
+    x = STREET_NUMBER.sub(" ", clean(x))                   # "4th floor" is not the 4th
     return bool(find_day(x, date(2026, 1, 1))[2] or find_slot(x)[0])
 
 
@@ -416,13 +449,12 @@ def parse_address(raw, expecting=None):
     pin, bad = find_pincode(raw)
     t = re.sub(r"\s+", " ", raw.translate(DIGITS)).strip()
     t = OPEN_HOURS.sub(" ", WITH_COURIER.sub(" ", t))
-    t = COME_THEN.sub(lambda m: " " if has_time(m.group()) else m.group(), t).strip()
+    t = COME_THEN.sub(lambda m: " " if has_time(m.group()) and not TO_A_PLACE.search(m.group()) else m.group(), t).strip()
     parts = re.split(r"(?<=\w{3}[.!])\s+|(?<=।)\s*", t)
     while len(parts) > 1 and not re.search(r"\d", parts[0]) and any(re.search(r"\d", x) for x in parts[1:]):
         parts.pop(0)                                       # drop "The address is wrong." before the real address
     t = TO_LABEL.sub("", " ".join(parts), count=1)
-    if re.search(r"\d", t):                                # "deliver tomorrow to 12 Rose Villa": only the place is the address
-        t = SEND_THERE.sub("", TIME_LEAD.sub("", t, count=1))
+    t = only_the_place(t)
     for _ in range(2):
         t = LEAD.sub("", t, count=1)
         t = LEAD2.sub("", t, count=1)
@@ -439,6 +471,7 @@ def parse_address(raw, expecting=None):
     elif m := MARK_AFTER.search(t):
         mark, t = m.group(1), t[:m.start()] + ", " + t[m.end():]
     mark = re.sub(r"^\s*(near ?by|near|next to|opposite|opp\.?|behind|beside|close to)\s+", "", mark, flags=re.I).strip(" ,.-।") if mark else None
+    t, mark = only_the_place(t), mark and only_the_place(mark)     # the pincode is gone now, so the ends have moved
     line = re.sub(r"(\s*,\s*)+", ", ", t).strip(" ,.-।:;")
     line = re.sub(rf"\s*,\s*({CITIES})$", "", line, flags=re.I)      # the city goes in its own field
     if expecting == "landmark" and not mark and line and len(line) > 2:
