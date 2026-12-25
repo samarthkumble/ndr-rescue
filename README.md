@@ -45,7 +45,7 @@ The samples were used while building, so 300 of 300 only shows that nothing brok
 
 **Found by a second reader, 25 Dec:** the same message with a day in it, "I won't be home **tomorrow**", was still answered with "already booked". The day word took it down another path. It now reaches the desk, in all four languages, and "yes, but only after 7" is passed on as a note for the courier.
 
-**Found on the live app an hour later:** "deliver on Monday evening **to 12 Rose Villa**" booked the right day but kept the old street. Day words are now taken off the ends of an address and never out of the middle, so Kal Bhairav Road stays a road.
+**Found on the live app an hour later:** "deliver on Monday evening **to 12 Rose Villa**" booked the right day but kept the old street. Day words are now taken off the ends of an address (one Hindi word order still slips through) and never out of the middle, so Kal Bhairav Road stays a road.
 
 **The complaints set was our worst result and taught us the most.** We read public reviews of Indian couriers and turned what people describe into chats: "marked refused, but I never refused", "it says delivered, I got nothing", "he told me to come and collect it". The agent read "I don't want a bot reply" as a return. It now sends what a booking cannot solve to the desk. The situations are real, the wording is ours, and no real customer took part.
 
