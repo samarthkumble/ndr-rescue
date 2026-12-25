@@ -119,7 +119,7 @@ STOP_ONLY = re.compile(r"(please |pls |plz )?(stop|unsubscribe|opt ?out|रु�
 STOP_MSG = re.compile(
     r"(stop|do ?n[o']?t|never|no more|quit)\s+(ever\s+)?(send(ing)?\s+(me\s+)?((any|more|these|this|such|all)\s+)*(messages?|msgs?|sms|texts?)"
     r"|(messag(e|ing)|text(ing)?|contact(ing)?|whatsapp(ing)?|msg|disturb(ing)?)(\s+(me|us|again)|\s*[.!]*$)|call(ing)?\s+(me|us)(?!\s+before))"
-    r"|(stop|quit) (calling|messaging|texting|contacting|whatsapping)( (and|or|&) \w+ing)+ (me|us)|^((mujhe|please|pls|dobara|ab|ye|yeh|मुझे|दोबारा|अब) )*(phone|call|फोन|कॉल) (mat|मत) (kar\w*|करो|करना|कीजिए|करें)\W*$"
+    r"|(stop|quit) (calling|messaging|texting|contacting|whatsapping)( (and|or|&) \w+ing)+ (me|us)|(idiots?|stupid|fools?|useless|bastards?|pagal|bewakoof)\W+(just |please )?stop\W*$|^((mujhe|please|pls|dobara|ab|ye|yeh|मुझे|दोबारा|अब) )*(phone|call|फोन|कॉल) (mat|मत) (kar\w*|करो|करना|कीजिए|करें)\W*$"
     r"|no more (messages?|msgs?|calls?)|(?<![a-z])band\s+(karo|kar do|kijiye|kardo)\s+(\w+\s+){0,3}(messages?|msgs?|sms)|dobara (message|msg|sms) mat"
     r"|unsubscribe|opt me out|remove (me|my (number|name|phone))|delete my (number|contact)|take me off|(do ?n[o']?t|never) (contact|disturb|bother|spam|text|msg|message|whatsapp)( to)? (me|us|this|here|again|any ?more)|leave me alone"
     r"|(?<![a-z])stop\s+(bhej\w*|karo|kar do|message)"
@@ -193,7 +193,7 @@ NO = re.compile(r"^(no|nope|nah|not correct|wrong|incorrect|nahi+n?|nhi|na|galat
                 r"|not (right|correct)|galat hai|गलत है|sahi nahi|सही नहीं|not that|சரியில்லை")
 
 THANKS = re.compile(r"thank|thanx|thnx|\bthn?ks?\b|\bty\b|\btq\b|dhanya?wa?a?d|shukriya|nandri|dhanyavada|see you|\bbye\b|धन्यवाद|शुक्रिया|நன்றி|ಧನ್ಯವಾದ")
-AWAY = re.compile(r"(will not|won ?'?t|will n[o']?t|wont|not going to|can ?'?t|cannot|may not|not) be (at |in |my )*(home|there|available|around|in town|free)|(not|out of) (at home|home|town|station)"
+AWAY = re.compile(r"((i will|i'll|i ll|we will|we'll) be|i am|i'm) (out|away|travel\w*)(?! for delivery)|(nobody|no ?one) (will be |is |'s )?(at |in )?(home|there|available)|(veetla|veettula|veetula)( \w+)? (illa\w*|irukka maat\w*)|(will not|won ?'?t|will n[o']?t|wont|not going to|can ?'?t|cannot|may not|not) be (at |in |my )*(home|there|available|around|in town|free)|(not|out of) (at home|home|town|station)"
                   r"|(ghar|room|office)( (pe|par|me|mein))? (nahi+n?|nhi)|nahi+n? (rahunga|rahungi|rahenge|hounga|milunga|milungi)|(घर|यहाँ)( पर| पे)? नहीं|नहीं (रहूँ|रहूं|मिलूँ|मिलूं)गा?|வீட்டில் இருக்க மாட்ட|வீட்டில் இல்ல")
 
 
@@ -323,6 +323,11 @@ def after_but(text):
 ONLY_NOT = re.compile(r"(sorry )?(not|no) (tomorrow|today)\W*|(kal|parson?|aaj|कल|परसों|आज)( ko| को)? (nahi+n?|nhi|mat|नहीं|मत)( \S+){0,2}\W*|(நாளை|இன்று)\S* (வேண்டாம்|வராதீ\S*)\W*")
 
 
+def on_time(t):
+    """"Please be on time", "between 5 and 6": worth telling the courier, no reason to ask again."""
+    return bool(re.search(r"on time|in time|time (pe|par|se)|jaldi|early|quick|late mat|(don'?t|do not|not) be late|between \d|\d+ (to|se|-) \d+|(?<!\d)\d{1,2} ?(am|pm|baje)", t))
+
+
 def refuses_day(t):
     """"Not tomorrow" / "kal mat aana" about a visit that is already booked."""
     return drop_refused_day(t) != t or bool(ONLY_NOT.fullmatch(t))
@@ -364,7 +369,7 @@ LEAD = re.compile(
     r"^\s*(sorry[,.]?\s*)?(address galat hai|(the |my |full |new |correct |right )*(address|adress)( is| was)?( wrong| incorrect| not correct| changed)?"
     r"|house (no|number)\.? (is |was )?missing|(ghar|makaan) ka number missing (tha|hai)|galat (address|pata)"
     r"|पता गलत (है|था)|(मकान|घर) (नंबर|का नंबर) (नहीं|छूट)\S*\s*(था|है|गया)?|முகவரி தவறு\S*|வீட்டு எண் (இல்லை|விடுபட்ட\S*))\s*[.,:;।-]*\s*", re.I)
-LEAD2 = re.compile(r"^\s*(please |pls )?(add|write|note|put)( this| the)?( address)?(?= )|^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)|(the |my )?(full|new|correct|right) address( is|:)?"
+LEAD2 = re.compile(r"^\s*(please |pls )?(add|write|note|put)( this| the)?( address)?(?= )|^\s*(it is|it's|its|use|please (use|update|change)( it)?( to)?|update( it)?( to)?|change( it)?( to)?|deliver( it)? (to|at)(?![a-z])|(the |my )?(full|new|correct|right) address( is|:)?"
                    r"|(sahi|naya|mera|pura|poora) (address|pata)( hai)?|address( is)?|pata|(सही|नया|पूरा|मेरा) पता( है)?|(சரியான|புதிய|முழு) முகவரி)\s*[:,-]*\s*", re.I)
 HOUSE_IS = re.compile(r"^\s*(the |my |our )?(house|flat|door|plot|home) (number|no\.?) is\s*:?\s*", re.I)
 ADDRESS_FINE = re.compile(r"(address|adress|pata)( \w+){0,2} (correct|right|fine|ok|okay|same|sahi|theek|thik)(?! (one|address|hai kya))|(same|purana|old) (address|pata)(?! nahi)|(correct|right|sahi) (address|pata) (hi|hai|only)|पता( \S+)? (सही|ठीक)|முகவரி( \S+)? (சரி|அதே)")
@@ -378,6 +383,12 @@ COURIER_HAD_NO = re.compile(r"(wale|wala|boy|man|guy|courier|driver|agent|he|व
 OPEN_HOURS = re.compile(r"(is |are )?(open|opens|closes?|closed|band|khula)( only)?( from| till| until| upto| up to| by| at| after)? ?\d{1,2}([:.]\d\d)?( ?(am|pm))?( (to|till|-) \d{1,2}( ?(am|pm))?)?", re.I)
 COME_THEN = re.compile(r"(^|[,;.]\s*|\s+and\s+|\s+so\s+)(please |pls |plz )?(come|send|deliver|bring)\b(?! (it )?(to|at))[^,.;]*", re.I)
 ONLY_PLACE = re.compile(r"(it is |it's |its |this is |that is |ye |yeh )?(my |our |the |mera |meri |mere )?(office|home|work|hostel|shop|college|flat|pg)( ka| ki)?( address| pata)?( hai)?", re.I)
+
+
+TIME_LEAD = re.compile(r"^\s*((please|pls|plz|yes|haan|ok|and|deliver|send|bring|come|bhej\w*|bhijwa\w*|it|this|parcel|order|now|on|by|in the|at|ko|me|mein|tomm?or+ow|tmrw?|today|day after( tomorrow)?|kal|parson?|aaj|(mon|tues|wednes|thurs|fri|satur)day|morning|afternoon|evening|subah|dopah?ar|sha+m"
+                       r"|कल|परसों|आज|सुबह|दोपहर|शाम|को|में|நாளை|இன்று|காலை|மதியம்|மாலை)(?![a-z\u0900-\u097F\u0B80-\u0BFF])[\s,]*)+((to|at)\s+|(?<=,)\s*|(?<=, )|(?=\d))", re.I)
+SEND_THERE = re.compile(r"[\s,]+((पर|pe|par)\s+)?(भेज\S*|bhej\w*|de dena)(\s+(दो|देना|दीजिए|do|dena|dijiye))?\W*$", re.I)
+TO_LABEL = re.compile(r"^[^\d,:]{0,40}?(address|adress|pata|पता|முகவரி)\s*(is|hai|है)?\s*[:\-]\s*", re.I)
 
 
 def find_pincode(raw):
@@ -409,7 +420,9 @@ def parse_address(raw, expecting=None):
     parts = re.split(r"(?<=\w{3}[.!])\s+|(?<=।)\s*", t)
     while len(parts) > 1 and not re.search(r"\d", parts[0]) and any(re.search(r"\d", x) for x in parts[1:]):
         parts.pop(0)                                       # drop "The address is wrong." before the real address
-    t = " ".join(parts)
+    t = TO_LABEL.sub("", " ".join(parts), count=1)
+    if re.search(r"\d", t):                                # "deliver tomorrow to 12 Rose Villa": only the place is the address
+        t = SEND_THERE.sub("", TIME_LEAD.sub("", t, count=1))
     for _ in range(2):
         t = LEAD.sub("", t, count=1)
         t = LEAD2.sub("", t, count=1)
@@ -549,6 +562,10 @@ def understand(raw: str, today: date, asked: str | None = None) -> Understanding
     u.yes = bool(YES.search(t)) and not NO.search(t)
     if asked in ("address", "house") and LEAVE_IT.search(t) and not u.line1:
         u.address_fine = True                              # "no, leave it": the old address stays
+    no_problem = re.sub(r"^no (problem|issues?|worries)|^koi (baat|dikkat) nahi+n?|^कोई बात नहीं", " ", t)
+    if no_problem != t and not NO.search(no_problem.strip()):
+        u.yes = True                                       # "no problem" agrees
+        t = no_problem.strip()
     u.no = bool(NO.search(t)) and not (u.day or u.slot or u.line1 or u.pincode) and not u.prepaid
     u.ask_item, u.ask_amount = bool(ITEM.search(t)), bool(AMOUNT.search(t))
     u.elsewhere = bool(ELSEWHERE.search(t)) and not (u.line1 or u.pincode)

@@ -581,3 +581,21 @@ def test_the_couriers_upi_is_not_an_address_and_not_a_no():
     c = Chat("COD_NOT_READY", "hinglish")
     c.say("delivery wale ke paas UPI nahi tha, link bhej do online kar deta hu", "haan")
     assert c.ship["payment_mode"].startswith("PREPAID") and c.ship["address"]["line1"] == "108, Civil Lines"
+
+
+def test_only_the_place_is_saved_as_the_address():
+    for awb, (text, line1) in enumerate([("deliver tomorrow evening to 12 Rose Villa, near City Mall, 400050", "12 Rose Villa"),
+                                         ("kal evening naya address: B-7 Shanti Nagar, near Shiv mandir, 400050", "B-7 Shanti Nagar"),
+                                         ("Friday Market Road 12, near bank 400050", "Friday Market Road 12"),
+                                         ("45 Morning Star Apartments, near park, 400050", "45 Morning Star Apartments")]):
+        c = Chat(awb=f"place{awb}")
+        c.say(text)
+        assert db.one("select plan from conversations where id=%s", c.id)["plan"]["address"]["line1"] == line1
+
+
+def test_yes_but_with_nothing_to_change_is_still_a_yes():
+    for awb, (text, booked) in enumerate([("yes but I will pay cash", True), ("yes but please be on time", True), ("no problem", True),
+                                          ("yes but not in the evening", False), ("yes but I have no cash", False)]):
+        c = Chat(awb=f"yesbut{awb}")
+        c.say("tomorrow evening", text)
+        assert bool(db.one("select 1 x from writes where conversation_id=%s", c.id)) == booked, text

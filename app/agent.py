@@ -239,7 +239,7 @@ def on_message(t: Turn, text: str) -> list[str]:
         return t.replies
 
     said = nlu.clean(text)
-    if c["stage"] in LIVE_STAGES and not t.booked() and not (u.has_action() or u.yes) and (nlu.AWAY_ON.search(said) or nlu.refuses_day(said)):
+    if c["stage"] in LIVE_STAGES and not t.booked() and not (u.has_action() or u.yes or u.note) and (nlu.AWAY_ON.search(said) or nlu.refuses_day(said)):
         t.plan.pop("day", None)                            # they said when not to come, so ask when to come
         t.plan.pop("slot", None)
         t.say("ask_day_slot")
@@ -254,14 +254,17 @@ def on_message(t: Turn, text: str) -> list[str]:
     same = {k: v for k, v in t.plan.items() if k != "note"} == {k: v for k, v in before.items() if k != "note"}
 
     if c["stage"] == "confirming" and same and not u.bad_pincode:
-        if u.yes and (more := nlu.after_but(text)) and not (u.note or u.promise or u.cash or u.elsewhere):
-            if not nlu.has_time(more):                     # "yes but ..." is not a yes until we know the rest
+        if u.yes and (more := nlu.after_but(text)) and not (u.note or u.promise or u.cash or u.elsewhere or u.no_cash):
+            if nlu.CASH.search(more) or nlu.on_time(more):
+                pass                                       # "but I will pay cash", "but be on time": still a yes
+            elif not nlu.has_time(more) or nlu.NOT_DAY.search(more):                   # "yes but ..." is not a yes until we know the rest
                 t.say("what_change")
                 t.set(asked="change")
                 return t.replies
-            t.plan["note"] = f"Customer: {more}"[:80]      # "yes but only after 7": the courier must see it
-            t.say("noted")
-        if (u.yes and not u.elsewhere) or said_again(t.plan, u):   # "I told you, I never ordered it" counts as yes
+            if not nlu.CASH.search(more):
+                t.plan["note"] = f"Customer: {more}"[:80]  # "yes but only after 7": the courier must see it
+                t.say("noted")
+        if (u.yes and not u.elsewhere and not u.no_cash) or said_again(t.plan, u):   # "I told you, I never ordered it" counts as yes
             return commit(t)
         if u.no:
             t.say("what_change")
