@@ -36,7 +36,7 @@ Rescued, delivered, sent to the desk and ₹ per rescue, agent half beside desk 
 
 ## Ready today, and still to build
 
-- **In the console now:** messaged within 30 minutes, visits booked, time to resolve, chats needing the desk, ₹ per rescue.
-- **To build:** the coin flip and the desk half's results, a switch that stops all new messages, counters for the three safety numbers, final delivery status from the TMS, reply rate and language on the screen, the daily reading list, desk minutes.
+- **In the console now:** messaged within 30 minutes, customers who replied, visits booked, time to resolve, chats needing the desk, ₹ per rescue.
+- **To build:** the coin flip and the desk half's results, a switch that stops all new messages, counters for the three safety numbers, final delivery status from the TMS, the numbers split by language, the daily reading list, desk minutes.
 
 <sub>635 per side: 31% against 24%, 80% chance of seeing a real difference, 5% false alarm. 1%: 95% upper limit for 0 errors in 250.</sub>

@@ -202,10 +202,18 @@ def test_metrics_and_phone_mask(desk, tms, chat):
     desk.post(f"/api/chat/{token}", json={"text": "yes"})
     m = desk.get("/api/ops/metrics").json()
     assert (m["contacted"], m["replied"], m["resolved"], m["rescued"], m["rescued_pct"]) == (1, 1, 1, 1, 100.0)
+    assert m["replied_pct"] == 100.0
     assert 0 < m["inr_per_rescue"] < 10
     assert "9167021521" not in desk.get(f"/api/ops/conversations/{cid}").text
     assert desk.get("/api/ops/conversations?show=rescued&reason=CUSTOMER_NOT_REACHABLE&q=A1").json()[0]["awb"] == "A1"
     assert desk.get("/api/ops/conversations?show=returned").json() == []
+
+
+def test_reply_rate_counts_silent_customers(desk, tms, chat):
+    """One customer was messaged and has not answered: 0%, not empty. Nobody messaged: no number at all."""
+    assert desk.get("/api/ops/metrics").json()["replied_pct"] == 0.0
+    db.run("update conversations set contacted_at = null")
+    assert desk.get("/api/ops/metrics").json()["replied_pct"] is None
 
 
 # -- voice call --------------------------------------------------------------

@@ -40,7 +40,7 @@ def metrics(source: str = "real"):
     sent = db.one(f"select count(*) n from messages x join conversations c on c.id=x.conversation_id where x.sender <> 'customer' and {where}")["n"]
     chat_inr = sent * WHATSAPP_INR
     tick = db.one("select value from settings where key='last_tick'")
-    return {**m, "rescued_pct": pct(m["rescued"], m["contacted"]), "resolved_pct": pct(m["resolved"], m["contacted"]),
+    return {**m, "rescued_pct": pct(m["rescued"], m["contacted"]), "replied_pct": pct(m["replied"], m["contacted"]), "resolved_pct": pct(m["resolved"], m["contacted"]),
             "ai_calls": ai["calls"], "ai_chats": ai["chats"], "ai_inr": round(ai_inr, 4), "chat_inr": round(chat_inr, 2),
             "inr_per_rescue": round((ai_inr + chat_inr) / m["rescued"], 2) if m["rescued"] else None,
             "ndrs_in_feed": waiting, "new_failures": fast["n"], "within_30_pct": pct(fast["quick"], fast["n"]), "backlog_per_day": config.CONTACTS_PER_DAY, "last_tick": tick and tick["value"]}
